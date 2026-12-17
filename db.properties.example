@@ -1,0 +1,7 @@
+# Copier ce fichier en "db.properties" (même dossier) et l'adapter.
+# db.properties n'est pas envoyé sur GitHub (voir .gitignore).
+
+# MySQL de WAMP : port 3308 (le 3306 est utilisé par le MySQL de WSL)
+db.url=jdbc:mysql://localhost:3308/messagerie?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+db.user=root
+db.password=

@@ -1,0 +1,18 @@
+# Maven
+target/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+out/
+
+# Configuration locale (contient le mot de passe MySQL) : voir db.properties.example
+db.properties
+
+# Divers
+*.log
+*.class
+hs_err_pid*
+Thumbs.db
+desktop.ini
+.DS_Store
