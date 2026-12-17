@@ -45,7 +45,7 @@
 | 1.3 | Nettoyer les éléments orphelins du modèle StarUML (2ᵉ `Appel`, 2ᵉ `Conversation`, `ConversationMembre`, `Attribute1`) | TODO |
 | 1.4 | Diagramme de cas d'utilisation | IN PROGRESS |
 | 1.5 | Diagrammes de séquence : connexion, message, appel 1-1 | IN PROGRESS |
-| 1.6 | Document du protocole (liste des commandes client ↔ serveur) | TODO |
+| 1.6 | Document du protocole (liste des commandes client ↔ serveur) → [docs/PROTOCOLE.md](docs/PROTOCOLE.md) | DONE |
 | 1.7 | Script `schema.sql` (tables à partir du diagramme de classes) | TODO |
 | 1.8 | Diagramme de Gantt (planning) | TODO |
 
