@@ -29,6 +29,13 @@ public interface EcouteurClient {
     default void messageRecu(int idMessage, int idConversation, int idExpediteur, String nomExpediteur,
                              String texte, LocalDateTime date) {}
 
+    /** Un ancien message de la conversation. Appelée une fois par message, du plus ancien au plus récent. */
+    default void messageHistorique(int idMessage, int idConversation, int idExpediteur, String nomExpediteur,
+                                   String texte, LocalDateTime date) {}
+
+    /** Tous les anciens messages ont été reçus. */
+    default void historiqueTermine(int idConversation) {}
+
     /** Le serveur s'est arrêté ou le réseau est coupé. */
     default void connexionPerdue() {}
 }

@@ -20,6 +20,15 @@ public class Message {
         this.dateEnvoi = LocalDateTime.now().withNano(0);   // à la seconde près, comme dans la base
     }
 
+    /** Un message lu dans la base : il a déjà un id et une date. */
+    public Message(int id, Conversation conversation, Utilisateur expediteur, String contenu, LocalDateTime dateEnvoi) {
+        this.id = id;
+        this.conversation = conversation;
+        this.expediteur = expediteur;
+        this.contenu = contenu;
+        this.dateEnvoi = dateEnvoi;
+    }
+
     public int getId() {
         return id;
     }

@@ -1,7 +1,5 @@
 package ma.ensi.messagerie.client;
 
-import ma.ensi.messagerie.common.Protocol;
-
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
@@ -18,6 +16,8 @@ import java.time.LocalDateTime;
  * Fenêtre principale : la liste des contacts à gauche, la conversation à droite.
  */
 public class ChatView extends BorderPane implements EcouteurClient {
+
+    private static final int TAILLE_HISTORIQUE = 50;   // nombre d'anciens messages à charger
 
     private ClientApp app;
     private ClientReseau reseau;
@@ -89,7 +89,7 @@ public class ChatView extends BorderPane implements EcouteurClient {
     private void choisir(Contact contact) {
         contactChoisi = contact;
         contact.setNonLus(0);
-        if (contact.getIdConversation() == 0) {
+        if (!contact.isHistoriqueCharge()) {
             reseau.ouvrirConversation(contact.getId());   // réponse dans conversationOuverte()
         }
 
@@ -103,7 +103,7 @@ public class ChatView extends BorderPane implements EcouteurClient {
 
     private void envoyer() {
         String texte = champTexte.getText();
-        if (texte.isBlank() || contactChoisi.getIdConversation() == 0) {
+        if (texte.isBlank() || !contactChoisi.isHistoriqueCharge()) {
             return;
         }
         reseau.envoyerMessage(contactChoisi.getIdConversation(), texte);
@@ -138,6 +138,16 @@ public class ChatView extends BorderPane implements EcouteurClient {
         return nouveau;
     }
 
+    /** Renvoie le contact avec qui on a cette conversation, ou null. */
+    private Contact trouverParConversation(int idConversation) {
+        for (Contact c : contacts.getItems()) {
+            if (c.getIdConversation() == idConversation) {
+                return c;
+            }
+        }
+        return null;
+    }
+
     // ---- EcouteurClient ----
 
     @Override
@@ -160,6 +170,23 @@ public class ChatView extends BorderPane implements EcouteurClient {
     @Override
     public void conversationOuverte(int idConversation, int idUtilisateur, String nom) {
         trouverContact(idUtilisateur, nom).setIdConversation(idConversation);
+        reseau.demanderHistorique(idConversation, TAILLE_HISTORIQUE);
+    }
+
+    @Override
+    public void messageHistorique(int idMessage, int idConversation, int idExpediteur, String nomExpediteur,
+                                  String texte, LocalDateTime date) {
+        Contact contact = trouverParConversation(idConversation);
+        if (!contact.isHistoriqueCharge()) {   // ne pas l'afficher deux fois s'il est demandé deux fois
+            boolean envoye = idExpediteur != contact.getId();   // pas écrit par le contact, donc par moi
+            ajouterMessage(contact, texte, date, envoye);
+            contact.setDernierId(idMessage);
+        }
+    }
+
+    @Override
+    public void historiqueTermine(int idConversation) {
+        trouverParConversation(idConversation).setHistoriqueCharge(true);
     }
 
     @Override
@@ -167,7 +194,10 @@ public class ChatView extends BorderPane implements EcouteurClient {
                             String texte, LocalDateTime date) {
         Contact contact = trouverContact(idExpediteur, nomExpediteur);
         contact.setIdConversation(idConversation);
-        ajouterMessage(contact, texte, date, false);
+        // sinon, il est déjà dans l'historique affiché, ou il y sera quand on ouvrira la conversation
+        if (contact.isHistoriqueCharge() && idMessage > contact.getDernierId()) {
+            ajouterMessage(contact, texte, date, false);
+        }
         if (contact != contactChoisi) {
             contact.setNonLus(contact.getNonLus() + 1);
         }
@@ -176,11 +206,7 @@ public class ChatView extends BorderPane implements EcouteurClient {
 
     @Override
     public void erreur(String raison) {
-        if (raison.equals(Protocol.ERREUR_SERVEUR)) {
-            erreur.setText("Le serveur a un problème : votre dernière action n'a pas été enregistrée.");
-        } else {
-            erreur.setText(raison);
-        }
+        erreur.setText(raison);
     }
 
     @Override

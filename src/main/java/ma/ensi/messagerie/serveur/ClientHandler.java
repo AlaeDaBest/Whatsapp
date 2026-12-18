@@ -16,11 +16,14 @@ import java.io.PrintWriter;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
+import java.util.List;
 
 /**
  * Thread qui s'occupe d'un seul client : il lit ses messages et lui répond.
  */
 public class ClientHandler extends Thread {
+
+    private static final int MAX_HISTORIQUE = 100;   // au maximum, quoi que demande le client
 
     private Socket socket;
     private Serveur serveur;
@@ -75,6 +78,8 @@ public class ClientHandler extends Thread {
                 ouvrirConversation(packet);
             } else if (packet.getCommande().equals(Protocol.MSG_SEND)) {
                 envoyerMessage(packet);
+            } else if (packet.getCommande().equals(Protocol.HISTORY)) {
+                envoyerHistorique(packet);
             } else if (packet.getCommande().equals(Protocol.LOGOUT)) {
                 actif = false;   // la boucle de run() s'arrête, puis fermer() prévient les autres
             } else {
@@ -146,13 +151,8 @@ public class ClientHandler extends Thread {
         }
 
         // 1. vérifier la conversation
-        Conversation conversation = serveur.getConversationDAO().trouverParId(packet.getInt(0));
+        Conversation conversation = verifierConversation(packet);
         if (conversation == null) {
-            envoyerErreur(packet, Protocol.INTROUVABLE, "Conversation introuvable");
-            return;
-        }
-        if (!conversation.estParticipant(utilisateur)) {
-            envoyerErreur(packet, Protocol.PAS_PARTICIPANT, "Vous ne faites pas partie de cette conversation");
             return;
         }
 
@@ -171,10 +171,56 @@ public class ClientHandler extends Thread {
         for (Utilisateur participant : conversation.getParticipants()) {
             ClientHandler client = serveur.trouverClient(participant.getId());
             if (client != null && participant.getId() != utilisateur.getId()) {
-                client.envoyer(new Packet(Protocol.MSG_RECEIVE, idMessage, idConversation,
-                        String.valueOf(utilisateur.getId()), utilisateur.getNom(), message.getContenu(), date));
+                client.envoyer(packetMessage(Protocol.MSG_RECEIVE, message));
             }
         }
+    }
+
+    /**
+     * HISTORY|idConversation|nombreMax  ->  un HISTORY_ITEM par message, puis HISTORY_END
+     * synchronized, comme envoyer() : un nouveau message ne peut pas arriver au milieu de l'historique.
+     */
+    private synchronized void envoyerHistorique(Packet packet) throws SQLException {
+        if (packet.getNbParams() != 2 || packet.getInt(1) < 1) {
+            envoyerErreur(packet, Protocol.FORMAT_INVALIDE, "HISTORY attend une conversation et un nombre de messages");
+            return;
+        }
+        Conversation conversation = verifierConversation(packet);
+        if (conversation == null) {
+            return;
+        }
+
+        int nombreMax = Math.min(packet.getInt(1), MAX_HISTORIQUE);
+        List<Message> messages = serveur.getMessageDAO().lireHistorique(conversation, nombreMax);
+        for (Message message : messages) {
+            envoyer(packetMessage(Protocol.HISTORY_ITEM, message));
+        }
+        envoyer(new Packet(Protocol.HISTORY_END, String.valueOf(conversation.getId()), String.valueOf(messages.size())));
+    }
+
+    /**
+     * Renvoie la conversation dont l'id est le premier paramètre du packet.
+     * Si elle n'existe pas ou si le client n'en fait pas partie : lui envoie une erreur et renvoie null.
+     */
+    private Conversation verifierConversation(Packet packet) throws SQLException {
+        Conversation conversation = serveur.getConversationDAO().trouverParId(packet.getInt(0));
+        if (conversation == null) {
+            envoyerErreur(packet, Protocol.INTROUVABLE, "Conversation introuvable");
+            return null;
+        }
+        if (!conversation.estParticipant(utilisateur)) {
+            envoyerErreur(packet, Protocol.PAS_PARTICIPANT, "Vous ne faites pas partie de cette conversation");
+            return null;
+        }
+        return conversation;
+    }
+
+    /** MSG_RECEIVE et HISTORY_ITEM ont les mêmes paramètres : idMessage|idConversation|idExpediteur|nom|texte|date */
+    private Packet packetMessage(String commande, Message message) {
+        Utilisateur expediteur = message.getExpediteur();
+        return new Packet(commande, String.valueOf(message.getId()), String.valueOf(message.getConversation().getId()),
+                String.valueOf(expediteur.getId()), expediteur.getNom(), message.getContenu(),
+                message.getDateEnvoi().format(Protocol.FORMAT_DATE));
     }
 
     private void envoyerErreur(Packet packet, String code, String message) {

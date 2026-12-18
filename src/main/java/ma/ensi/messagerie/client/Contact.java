@@ -12,6 +12,8 @@ public class Contact {
     private boolean enLigne = true;
     private int idConversation = 0;   // 0 tant que la conversation n'est pas ouverte
     private int nonLus = 0;
+    private boolean historiqueCharge = false;   // true quand les anciens messages sont affichés
+    private int dernierId = 0;                  // id du dernier message de l'historique
     private VBox messages = new VBox();   // les messages échangés avec cette personne
 
     public Contact(int id, String nom) {
@@ -63,6 +65,22 @@ public class Contact {
 
     public void setNonLus(int nonLus) {
         this.nonLus = nonLus;
+    }
+
+    public boolean isHistoriqueCharge() {
+        return historiqueCharge;
+    }
+
+    public void setHistoriqueCharge(boolean historiqueCharge) {
+        this.historiqueCharge = historiqueCharge;
+    }
+
+    public int getDernierId() {
+        return dernierId;
+    }
+
+    public void setDernierId(int dernierId) {
+        this.dernierId = dernierId;
     }
 
     public VBox getMessages() {

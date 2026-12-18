@@ -82,7 +82,7 @@ details p{margin:8px 0 4px}
 <main>
 <h1>Comprendre l'application Messagerie</h1>
 <p>Ce document explique comment l'application est organisée, ce qui se passe quand un client se connecte, et le rôle de chaque ligne importante du code.</p>
-<p>Il décrit le projet à la fin de l'<strong>étape 4.4</strong> du TODO. Deux étiquettes reviennent partout :
+<p>Il décrit le projet à la fin de l'<strong>étape 4.5</strong> du TODO. Deux étiquettes reviennent partout :
 <span class="tag fait">Fait</span> le code existe, <span class="tag prevu">Prévu</span> ce sera ajouté plus tard.</p>
 
 <h2 id="bref">1. L'idée générale</h2>
@@ -352,7 +352,7 @@ public void erreur(String raison) { ... }</code></pre><p>La suite arrive par les
 <h3>ChatView : la fenêtre principale</h3>
 <div class="bloc"><pre><code class="java">private void choisir(Contact contact) {
     contactChoisi = contact;
-    if (contact.getIdConversation() == 0) {
+    if (!contact.isHistoriqueCharge()) {
         reseau.ouvrirConversation(contact.getId());
     }
     zoneMessages.setContent(contact.getMessages());
@@ -367,12 +367,23 @@ public void erreur(String raison) { ... }</code></pre><p>La suite arrive par les
 }</code></pre><p>Le message part au serveur et s'affiche tout de suite chez l'expéditeur. Le serveur ne le renvoie pas à celui qui l'a écrit, seulement aux autres.</p></div>
 <div class="bloc"><pre><code class="java">public void messageRecu(...) {
     Contact contact = trouverContact(...);
-    ajouterMessage(contact, texte, date, false);
+    if (contact.isHistoriqueCharge() &amp;&amp; ...) {
+        ajouterMessage(contact, texte, date, false);
+    }
     if (contact != contactChoisi) {
         contact.setNonLus(contact.getNonLus() + 1);
     }
     actualiser();
-}</code></pre><p>Un message arrive : on l'ajoute à la zone de son expéditeur, même si une autre conversation est affichée. Dans ce cas, on compte un message non lu.</p></div>
+}</code></pre><p>Un message arrive : on l'ajoute à la zone de son expéditeur, même si une autre conversation est affichée. Dans ce cas, on compte un message non lu. Si la conversation n'a pas encore été ouverte, on ne l'affiche pas : il sera dans l'historique.</p></div>
+<div class="bloc"><pre><code class="java">public void conversationOuverte(...) {
+    trouverContact(...).setIdConversation(idConversation);
+    reseau.demanderHistorique(idConversation, 50);
+}
+
+public void messageHistorique(...) {
+    boolean envoye = idExpediteur != contact.getId();
+    ajouterMessage(contact, texte, date, envoye);
+}</code></pre><p><strong>L'historique.</strong> Dès que la conversation est ouverte, on demande ses 50 derniers messages. Le serveur répond par un <code>HISTORY_ITEM</code> par message, puis <code>HISTORY_END</code>. Si l'expéditeur n'est pas le contact, c'est moi : la bulle va à droite.</p></div>
 <div class="bloc"><pre><code class="java">public class BulleMessage extends HBox {
     ...
     if (envoye) {
@@ -474,7 +485,7 @@ public void erreur(String raison) { ... }</code></pre><p>La suite arrive par les
 <li>Il confirme à Alae avec <code>MSG_SENT</code>.</li>
 <li>Le <code>ClientHandler</code> d'Alae appelle <code>envoyer()</code> sur celui de Salma, qui transmet à son client. C'est là que <code>synchronized</code> devient utile.</li>
 </ol>
-<p>Si Salma est hors ligne, Alae reçoit quand même <code>MSG_SENT</code> : le message est enregistré, mais pas encore livré. <span class="tag prevu">Phase 4</span> Salma le verra dans l'historique à sa prochaine connexion.</p>
+<p>Si Salma est hors ligne, Alae reçoit quand même <code>MSG_SENT</code> : le message est enregistré, mais pas encore livré. <span class="tag prevu">Étape 4.6</span> Salma le verra dans l'historique à sa prochaine connexion.</p>
 
 <h2 id="essayer">8. Essayer soi-même</h2>
 <ol>
@@ -521,6 +532,8 @@ $r.ReadLine()</code></pre>
 <details><summary>Pourquoi PreparedStatement et des « ? » ?</summary><p>Pour éviter l'<strong>injection SQL</strong>. La valeur est envoyée à part de la requête : un email comme <code>' OR '1'='1</code> est cherché comme un simple texte, il ne peut pas modifier la requête.</p></details>
 <details><summary>Pourquoi hacher les mots de passe ?</summary><p>Si quelqu'un lit la base, il ne voit pas les mots de passe. On ne peut pas revenir du hachage au mot de passe : BCrypt refait le calcul avec le mot de passe tapé et compare. Il ajoute aussi une valeur aléatoire (le <em>sel</em>), donc deux mots de passe identiques ont des hachages différents.</p></details>
 <details><summary>Pourquoi une nouvelle connexion MySQL à chaque requête ?</summary><p>Plusieurs threads utilisent les DAO en même temps, et une connexion JDBC ne doit pas être partagée entre eux. Une grande application utiliserait un <em>pool</em> de connexions, pour les réutiliser.</p></details>
+<details><summary>Pourquoi ORDER BY id DESC, puis remettre dans l'ordre ?</summary><p>On veut les 50 <strong>derniers</strong> messages. Avec un ordre croissant, <code>LIMIT 50</code> donnerait les 50 premiers. On lit donc du plus récent au plus ancien, puis <code>messages.add(0, message)</code> remet la liste dans l'ordre chronologique.</p></details>
+<details><summary>Pourquoi envoyerHistorique() est-elle synchronized ?</summary><p>Un autre client peut écrire pendant l'envoi de l'historique. <code>envoyer()</code> utilise le même verrou : son message attend la fin de l'historique, donc l'ordre est toujours bon.</p></details>
 <details><summary>Comment un client sait-il qui est en ligne ?</summary><p>Il ne demande rien : le serveur le prévient. À la connexion, il reçoit un <code>USER_ONLINE</code> par personne déjà connectée, puis un <code>USER_ONLINE</code> ou <code>USER_OFFLINE</code> à chaque arrivée ou départ.</p></details>
 <details><summary>Pourquoi un thread de lecture côté client aussi ?</summary><p>Le serveur peut envoyer une ligne à tout moment, et <code>readLine()</code> bloque en l'attendant. Dans le thread JavaFX, cela figerait la fenêtre.</p></details>
 <details><summary>À quoi sert Platform.runLater() ?</summary><p>À faire exécuter du code par le thread JavaFX, le seul qui a le droit de modifier l'interface. Les traitements s'exécutent un par un, dans l'ordre d'arrivée.</p></details>

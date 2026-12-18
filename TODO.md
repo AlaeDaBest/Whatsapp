@@ -79,7 +79,7 @@
 | 4.2 | Fichier `db.properties` (url, utilisateur, mot de passe) | DONE |
 | 4.3 | DAO : `UtilisateurDAO`, `ConversationDAO`, `MessageDAO` | DONE |
 | 4.4 | Mots de passe hachés (jBCrypt) | DONE |
-| 4.5 | Historique des conversations chargé à l'ouverture | TODO |
+| 4.5 | Historique des conversations chargé à l'ouverture | DONE |
 | 4.6 | Messages hors ligne livrés à la reconnexion | TODO |
 | 4.7 | Inscription : `REGISTER` côté serveur + écran d'inscription | TODO |
 

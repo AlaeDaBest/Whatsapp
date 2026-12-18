@@ -164,6 +164,9 @@ Ouvrir une conversation avec soi-même est refusé (`ERROR|CONV_OPEN|FORMAT_INVA
 | `HISTORY_ITEM` | S → C | mêmes champs que `MSG_RECEIVE`, du plus ancien au plus récent |
 | `HISTORY_END` | S → C | idConversation, nombreDeMessages |
 
+Le serveur envoie les **derniers** messages, 100 au maximum, sans les messages supprimés.
+Aucun `MSG_RECEIVE` n'est envoyé au milieu de l'historique.
+
 ---
 
 ## 5. Appels audio / vidéo 1-1 — V1

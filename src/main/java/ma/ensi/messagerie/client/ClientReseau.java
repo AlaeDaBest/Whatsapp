@@ -60,6 +60,11 @@ public class ClientReseau extends Thread {
         envoyer(new Packet(Protocol.LOGOUT));
     }
 
+    /** Demande les derniers messages d'une conversation. */
+    public void demanderHistorique(int idConversation, int nombreMax) {
+        envoyer(new Packet(Protocol.HISTORY, String.valueOf(idConversation), String.valueOf(nombreMax)));
+    }
+
     private void envoyer(Packet packet) {
         out.println(packet.toLigne());
     }
@@ -125,6 +130,12 @@ public class ClientReseau extends Thread {
                 break;
             case Protocol.MSG_RECEIVE:
                 ecouteur.messageRecu(p.getInt(0), p.getInt(1), p.getInt(2), p.get(3), p.get(4), lireDate(p.get(5)));
+                break;
+            case Protocol.HISTORY_ITEM:
+                ecouteur.messageHistorique(p.getInt(0), p.getInt(1), p.getInt(2), p.get(3), p.get(4), lireDate(p.get(5)));
+                break;
+            case Protocol.HISTORY_END:
+                ecouteur.historiqueTermine(p.getInt(0));
                 break;
             case Protocol.ERROR:
                 ecouteur.erreur(p.get(2));   // ERROR|commande|code|message
