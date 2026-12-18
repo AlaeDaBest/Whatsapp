@@ -82,7 +82,7 @@ details p{margin:8px 0 4px}
 <main>
 <h1>Comprendre l'application Messagerie</h1>
 <p>Ce document explique comment l'application est organisée, ce qui se passe quand un client se connecte, et le rôle de chaque ligne importante du code.</p>
-<p>Il décrit le projet à la fin de la <strong>phase 2</strong> du TODO. Deux étiquettes reviennent partout :
+<p>Il décrit le projet à la fin de l'<strong>étape 3.1</strong> du TODO. Deux étiquettes reviennent partout :
 <span class="tag fait">Fait</span> le code existe, <span class="tag prevu">Prévu</span> ce sera ajouté plus tard.</p>
 
 <h2 id="bref">1. L'idée générale</h2>
@@ -119,7 +119,7 @@ details p{margin:8px 0 4px}
 <path d="M654 83H824V197" fill="none" stroke="#0b6b4b" stroke-width="2" marker-end="url(#m)"/><text x="664" y="74" font-size="13.5" fill="#0b6b4b">ServeurMain vérifie au démarrage</text>
 </svg>
 </div>
-<p>Le serveur fonctionne déjà avec plusieurs clients, mais la fenêtre JavaFX (<code>ClientApp</code>) est encore une fenêtre de test : <strong>elle ne se connecte pas encore au serveur</strong>. Ce sera la phase 3.</p>
+<p>Côté client, <code>ClientReseau</code> communique avec le serveur. La fenêtre JavaFX (<code>ClientApp</code>) est encore une <strong>fenêtre de test</strong> : elle se connecte en tant qu'Alae et affiche ce que le serveur envoie. Les vrais écrans arrivent aux étapes 3.2 et 3.3.</p>
 
 <h2 id="fichiers">3. Les fichiers</h2>
 <p>Le code est rangé par rôle : un package par responsabilité. Tout est dans <code>src/main/java/ma/ensi/messagerie/</code>.</p>
@@ -132,8 +132,10 @@ details p{margin:8px 0 4px}
 <tr><td rowspan="3"><code>dao</code></td><td><code>UtilisateurDAO</code></td><td>Cherche un utilisateur par son email. Aujourd'hui : 3 utilisateurs de test écrits dans le code ; MySQL en phase 4.</td><td><span class="tag fait">Version de test</span></td></tr>
 <tr><td><code>ConversationDAO</code>, <code>MessageDAO</code></td><td>Gardent les conversations et les messages. Aujourd'hui en mémoire, donc perdus à l'arrêt du serveur ; MySQL en phase 4.</td><td><span class="tag fait">Version de test</span></td></tr>
 <tr><td><code>ConnexionBD</code></td><td>Ouvre une connexion à MySQL avec les paramètres de <code>db.properties</code>.</td><td><span class="tag fait">Fait</span></td></tr>
-<tr><td rowspan="2"><code>client</code></td><td><code>Launcher</code></td><td>Point d'entrée du <code>.jar</code> : lance <code>ClientApp</code>.</td><td><span class="tag fait">Fait</span></td></tr>
-<tr><td><code>ClientApp</code></td><td>Fenêtre JavaFX. Aujourd'hui une simple fenêtre de test.</td><td><span class="tag prevu">À compléter</span></td></tr>
+<tr><td rowspan="4"><code>client</code></td><td><code>Launcher</code></td><td>Point d'entrée du <code>.jar</code> : lance <code>ClientApp</code>.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td><code>ClientReseau</code></td><td>Envoie les commandes au serveur et lit les réponses dans un thread.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td><code>EcouteurClient</code></td><td>Interface : ce que <code>ClientReseau</code> annonce aux écrans.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td><code>ClientApp</code></td><td>Fenêtre JavaFX. Aujourd'hui une fenêtre de test qui affiche les événements reçus.</td><td><span class="tag prevu">À compléter</span></td></tr>
 <tr><td rowspan="2"><code>common</code></td><td><code>Protocol</code></td><td>Les noms des commandes et les ports, partagés par le client et le serveur.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>Packet</code></td><td>Transforme une ligne de texte en objet, et inversement.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td rowspan="3"><code>model</code></td><td><code>Utilisateur</code></td><td>Un utilisateur : id, nom, email, mot de passe.</td><td><span class="tag fait">Fait</span></td></tr>
@@ -280,6 +282,28 @@ p.get(1);          // "Salut"</code></pre><p><strong>Réception.</strong> <code>
 <div class="bloc"><pre><code class="java">Packet p = new Packet(Protocol.MSG_SEND, "5", "10|20");
 p.toLigne();       // MSG_SEND|5|10\p20</code></pre><p><strong>Envoi.</strong> <code>toLigne()</code> recolle les morceaux. Si le texte contient <code>|</code> ou un retour à la ligne, il est <strong>échappé</strong> (remplacé par <code>\p</code> ou <code>\n</code>), sinon la commande serait mal découpée. <code>parse()</code> remet ensuite le texte d'origine.</p></div>
 
+<h3>ClientReseau : le client côté réseau</h3>
+<div class="bloc"><pre><code class="java">public void connecter(String email, String mdp) {
+    envoyer(new Packet(Protocol.LOGIN, email, mdp));
+}</code></pre><p><strong>Envoyer.</strong> Une méthode simple par action. Les écrans appellent <code>connecter()</code> ou <code>envoyerMessage()</code> sans connaître le protocole.</p></div>
+<div class="bloc"><pre><code class="java">public void run() {
+    String ligne = in.readLine();
+    while (ligne != null) {
+        Packet packet = Packet.parse(ligne);
+        Platform.runLater(() -&gt; traiter(packet));
+        ligne = in.readLine();
+    }
+}</code></pre><p><strong>Recevoir.</strong> Comme dans <code>ClientHandler</code>, un thread lit en boucle : le serveur peut envoyer une ligne à tout moment. <code>runLater()</code> confie ensuite le traitement au thread de JavaFX.</p></div>
+<div class="bloc"><pre><code class="java">switch (p.getCommande()) {
+    case Protocol.LOGIN_OK:
+        ecouteur.connexionReussie(p.getInt(0), p.get(1));
+        break;
+    case Protocol.USER_OFFLINE:
+        ecouteur.utilisateurHorsLigne(p.getInt(0));
+        break;
+    ...
+}</code></pre><p><strong>Prévenir l'écran.</strong> <code>traiter()</code> appelle la méthode de l'écouteur qui correspond à la commande reçue. <code>ClientReseau</code> ne sait pas quel écran est affiché.</p></div>
+
 <h2 id="notions">6. Les notions</h2>
 <h3>Adresse IP et port</h3>
 <p>L'adresse IP désigne la <strong>machine</strong>, le port désigne le <strong>programme</strong> sur cette machine. <code>localhost</code> veut dire « mon propre PC ».</p>
@@ -321,6 +345,22 @@ p.toLigne();       // MSG_SEND|5|10\p20</code></pre><p><strong>Envoi.</strong> <
    │     └─ numéro de la conversation
    └─ nom de la commande</code></pre>
 <p style="margin-top:12px">La liste complète est dans <a href="PROTOCOLE.md">PROTOCOLE.md</a>. Le code est dans <code>Protocol</code> et <code>Packet</code>. <span class="tag fait">Fait</span></p>
+
+<h3>Observer (écouteur)</h3>
+<p><code>ClientReseau</code> doit prévenir les écrans, mais sans dépendre d'un écran précis. On passe donc par l'interface <code>EcouteurClient</code> :</p>
+<ul>
+<li>l'écran écrit <code>implements EcouteurClient</code> et redéfinit les méthodes qui l'intéressent ;</li>
+<li><code>ClientReseau</code> garde un <code>ecouteur</code> et appelle ses méthodes quand une réponse arrive.</li>
+</ul>
+<p>C'est comme s'abonner à une chaîne : on est prévenu quand il y a du nouveau, sans demander sans arrêt. C'est aussi du <strong>polymorphisme</strong> : le même appel agit différemment selon l'écran. Une méthode <code>default</code> a déjà un corps dans l'interface (ici vide), donc l'écran n'est pas obligé de toutes les écrire.</p>
+
+<h3>Le thread JavaFX et Platform.runLater()</h3>
+<p>JavaFX a un seul thread qui dessine les fenêtres et réagit aux clics. Deux règles :</p>
+<ul>
+<li><strong>ne jamais le bloquer</strong> : un <code>readLine()</code> dedans figerait la fenêtre, d'où le thread de <code>ClientReseau</code> ;</li>
+<li><strong>lui seul modifie l'interface</strong> : les autres threads lui confient le travail avec <code>Platform.runLater(...)</code>.</li>
+</ul>
+<p><code>() -&gt; traiter(packet)</code> est une <strong>lambda</strong> : une façon courte d'écrire « le code à exécuter plus tard ».</p>
 
 <h3>DAO</h3>
 <p>Un DAO (<em>Data Access Object</em>) est une classe qui contient les requêtes SQL, comme <code>ColisDAOImpl</code> dans le CC1 blanc. Le reste du code n'écrit jamais de SQL. Grâce à cela, quand les DAO passeront de la mémoire à MySQL, <code>ClientHandler</code> ne changera presque pas. <span class="tag prevu">MySQL en phase 4</span></p>
@@ -375,6 +415,9 @@ $r.ReadLine()</code></pre>
 <details><summary>Que se passe-t-il si deux clients se connectent au même compte en même temps ?</summary><p>Un seul réussit. <code>connecter()</code> est <code>synchronized</code> : la vérification et l'ajout se font d'un seul bloc, donc le deuxième thread trouve le compte déjà présent et reçoit <code>DEJA_CONNECTE</code>.</p></details>
 <details><summary>Pourquoi envoyer un message à une conversation, et pas directement à une personne ?</summary><p>Pour que le même code serve au chat privé et au chat de groupe : dans les deux cas, on transmet le message à tous les autres participants.</p></details>
 <details><summary>Comment un client sait-il qui est en ligne ?</summary><p>Il ne demande rien : le serveur le prévient. À la connexion, il reçoit un <code>USER_ONLINE</code> par personne déjà connectée, puis un <code>USER_ONLINE</code> ou <code>USER_OFFLINE</code> à chaque arrivée ou départ.</p></details>
+<details><summary>Pourquoi un thread de lecture côté client aussi ?</summary><p>Le serveur peut envoyer une ligne à tout moment, et <code>readLine()</code> bloque en l'attendant. Dans le thread JavaFX, cela figerait la fenêtre.</p></details>
+<details><summary>À quoi sert Platform.runLater() ?</summary><p>À faire exécuter du code par le thread JavaFX, le seul qui a le droit de modifier l'interface. Les traitements s'exécutent un par un, dans l'ordre d'arrivée.</p></details>
+<details><summary>Pourquoi une interface EcouteurClient ?</summary><p>Pour séparer le réseau de l'affichage. On peut ajouter ou changer un écran sans modifier <code>ClientReseau</code> : il suffit que l'écran implémente l'interface.</p></details>
 <details><summary>Pourquoi préciser UTF-8 ?</summary><p>Le client et le serveur doivent utiliser le même encodage. Sinon, les accents peuvent être abîmés entre deux machines configurées différemment.</p></details>
 <details><summary>Pourquoi échapper le caractère | dans un message ?</summary><p>Parce que <code>|</code> sépare les champs. Sans échappement, le texte « 10|20 » serait lu comme deux paramètres au lieu d'un.</p></details>
 <details><summary>Quel est l'inconvénient d'un thread par client ?</summary><p>Chaque thread consomme de la mémoire : avec des milliers de clients, ce serait trop lourd. Pour ce projet, avec quelques clients, c'est la solution la plus simple.</p></details>
