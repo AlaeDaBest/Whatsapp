@@ -60,6 +60,7 @@ est **échappé**, puis **déséchappé** à la réception (c'est la classe `Pac
 | `\` | `\\` |
 | `\|` | `\p` |
 | retour à la ligne | `\n` |
+| retour chariot (fin de ligne Windows) | `\r` |
 
 Exemple : le texte `prix: 10|20` devient le champ `prix: 10\p20`.
 
@@ -378,7 +379,7 @@ S → C  MEETING_PARTICIPANT_LEFT|12|2
 Une constante par commande, utilisée **à la fois** par le client et le serveur :
 
 ```java
-public final class Protocol {
+public class Protocol {
     public static final int PORT_TCP = 5000;
     public static final int PORT_UDP = 5001;
 
@@ -386,8 +387,6 @@ public final class Protocol {
     public static final String LOGIN_OK = "LOGIN_OK";
     public static final String MSG_SEND = "MSG_SEND";
     // ... une constante par ligne des tableaux ci-dessus
-
-    private Protocol() {}
 }
 ```
 
@@ -397,7 +396,7 @@ Elle transforme une ligne en objet et inversement, et gère l'échappement :
 
 ```java
 Packet p = Packet.parse("MSG_SEND|5|Salut Badr !");
-p.commande();      // "MSG_SEND"
+p.getCommande();   // "MSG_SEND"
 p.getInt(0);       // 5
 p.get(1);          // "Salut Badr !"
 

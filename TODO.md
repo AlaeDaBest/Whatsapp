@@ -11,7 +11,7 @@
 |---|---|
 | 0. Mise en place | DONE |
 | 1. Conception (UML + protocole) | IN PROGRESS |
-| 2. Socle réseau (console) | TODO |
+| 2. Socle réseau (console) | IN PROGRESS |
 | 3. Interface JavaFX | TODO |
 | 4. Base de données | TODO |
 | 5. Appels audio / vidéo 1-1 → **Livrable V1** | TODO |
@@ -53,9 +53,9 @@
 
 | # | Tâche | État |
 |---|---|---|
-| 2.1 | `Serveur` : `ServerSocket` + un thread `ClientHandler` par client | TODO |
-| 2.2 | Classe `Protocol` / `Packet` (format des commandes) | TODO |
-| 2.3 | Connexion d'un utilisateur (`LOGIN`) | TODO |
+| 2.1 | `Serveur` : `ServerSocket` + un thread `ClientHandler` par client | DONE |
+| 2.2 | Classe `Protocol` / `Packet` (format des commandes) | DONE |
+| 2.3 | Connexion d'un utilisateur (`LOGIN`) | DONE |
 | 2.4 | Liste des utilisateurs connectés + mise à jour quand quelqu'un arrive / part | TODO |
 | 2.5 | Envoi / réception d'un message texte en temps réel | TODO |
 | 2.6 | Gestion de la déconnexion (propre et brutale) | TODO |

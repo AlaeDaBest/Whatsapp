@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comprendre l'application Messagerie</title>
+<style>
+:root{--ink:#14201b;--muted:#56635d;--line:#d5dcd8;--soft:#f3f6f4;--ok:#0b6b4b;--ok-bg:#e3f2eb;--plan:#8a5300;--plan-bg:#fdf1dc;--code:#f6f8f7}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.6 "Segoe UI",system-ui,sans-serif}
+.page{display:grid;grid-template-columns:230px minmax(0,900px);gap:48px;max-width:1220px;margin:0 auto;padding:36px 24px 80px}
+nav{position:sticky;top:24px;align-self:start;font-size:14.5px}
+nav strong{display:block;margin-bottom:8px}
+nav a{display:block;padding:5px 0;color:var(--muted);text-decoration:none}
+nav a:hover{color:var(--ok);text-decoration:underline}
+a{color:var(--ok)}
+:focus-visible{outline:3px solid #58b892;outline-offset:2px}
+h1{font-size:32px;line-height:1.2;margin:0 0 10px;text-wrap:balance}
+h2{font-size:24px;line-height:1.3;margin:60px 0 10px;padding-top:22px;border-top:1px solid var(--line)}
+h3{font-size:18px;margin:32px 0 8px}
+p{margin:0 0 14px;max-width:70ch}
+li{margin-bottom:5px;max-width:70ch}
+code,pre{font-family:Consolas,"Cascadia Mono",monospace}
+code{background:var(--soft);padding:1px 5px;border-radius:3px;font-size:.92em}
+pre{margin:0;background:var(--code);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:13.5px;line-height:1.55;tab-size:4}
+pre code{background:none;padding:0;font-size:inherit}
+.k{color:#7a1f8a}.s{color:#0b6b4b}.c{color:#66736c;font-style:italic}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:1px 8px;border-radius:4px;white-space:nowrap}
+.fait{background:var(--ok-bg);color:var(--ok)}
+.prevu{background:var(--plan-bg);color:var(--plan)}
+.scroll{overflow-x:auto;margin:16px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 14px 9px 0;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--muted)}
+svg{display:block;width:100%;min-width:760px;height:auto;font-family:"Segoe UI",system-ui,sans-serif}
+.bloc{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px 24px;margin:0 0 22px;align-items:start}
+.bloc.large{grid-template-columns:minmax(0,1fr)}
+.bloc p:last-child{margin:0}
+.retenir{background:var(--ok-bg);padding:14px 18px;border-radius:6px;margin:18px 0;max-width:none}
+/* pas à pas */
+.pas{border:1px solid var(--line);border-radius:8px;padding:20px;margin:18px 0}
+.pas h3{margin:0 0 4px}
+.pas .texte{min-height:80px}
+.fils{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:6px 0 18px}
+.fil{border:2px solid var(--line);border-radius:6px;padding:12px;min-height:122px}
+.fil b,.fil span{display:block}
+.fil span{font-size:14px;color:var(--muted);margin:2px 0 8px}
+.fil code{overflow-wrap:anywhere;font-size:13px}
+.fil.travaille{border-color:var(--ok);background:var(--ok-bg)}
+.fil.travaille span{color:var(--ok);font-weight:600}
+.fil.travaille code{background:#fff}
+.fil.absent{border-style:dashed}
+.boutons{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+button{font:inherit;font-weight:600;padding:8px 16px;border-radius:6px;border:1px solid var(--ok);background:var(--ok);color:#fff;cursor:pointer}
+button.sec{background:#fff;color:var(--ok)}
+button:disabled{opacity:.4;cursor:default}
+details{border-bottom:1px solid var(--line);padding:11px 0}
+summary{cursor:pointer;font-weight:600}
+details p{margin:8px 0 4px}
+@media(max-width:900px){.page{grid-template-columns:minmax(0,1fr);gap:24px;padding-top:24px}nav{position:static;columns:2}nav strong{column-span:all}}
+@media(max-width:640px){.bloc{grid-template-columns:minmax(0,1fr)}.fils{grid-template-columns:minmax(0,1fr)}.fil{min-height:0}.pas .texte{min-height:0}h1{font-size:27px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{nav,.boutons{display:none}.page{display:block;padding:0}svg{min-width:0}.bloc,.fil{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="page">
+<nav aria-label="Sommaire">
+<strong>Sommaire</strong>
+<a href="#bref">1. L'idée générale</a>
+<a href="#archi">2. L'architecture</a>
+<a href="#fichiers">3. Les fichiers</a>
+<a href="#pas">4. Le flux, pas à pas</a>
+<a href="#code">5. Le code expliqué</a>
+<a href="#notions">6. Les notions</a>
+<a href="#suite">7. La suite : un vrai message</a>
+<a href="#essayer">8. Essayer soi-même</a>
+<a href="#questions">9. Questions du prof</a>
+</nav>
+
+<main>
+<h1>Comprendre l'application Messagerie</h1>
+<p>Ce document explique comment l'application est organisée, ce qui se passe quand un client se connecte, et le rôle de chaque ligne importante du code.</p>
+<p>Il décrit le projet à la fin de l'<strong>étape 2.3</strong> du TODO. Deux étiquettes reviennent partout :
+<span class="tag fait">Fait</span> le code existe, <span class="tag prevu">Prévu</span> ce sera ajouté plus tard.</p>
+
+<h2 id="bref">1. L'idée générale</h2>
+<p>Deux personnes qui discutent ne sont <strong>jamais reliées directement</strong>. Chacune est connectée à un programme central, le <strong>serveur</strong>, qui transmettra les messages de l'une à l'autre.</p>
+<ul>
+<li><strong>Le client</strong> est l'application que l'utilisateur voit : la fenêtre, les boutons, les bulles de messages.</li>
+<li><strong>Le serveur</strong> tourne en permanence, sans fenêtre. Il attend les clients et s'occupe de chacun.</li>
+<li><strong>La base de données</strong> garde ce qui ne doit pas être perdu : comptes, messages, groupes.</li>
+</ul>
+<p class="retenir"><strong>L'image du restaurant.</strong> <code>Serveur</code> est la personne à l'accueil : elle reçoit les clients. <code>ClientHandler</code> est le serveur de table : chaque client a le sien, du début à la fin.</p>
+
+<h2 id="archi">2. L'architecture</h2>
+<p>Traits pleins : ce qui fonctionne aujourd'hui. Pointillés : ce qui est prévu.</p>
+<div class="scroll">
+<svg viewBox="0 0 900 470" role="img" aria-label="Trois clients, chacun relié par un socket TCP à son propre ClientHandler dans le serveur. Les ClientHandler utiliseront plus tard MySQL.">
+<defs><marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#0b6b4b"/></marker>
+<marker id="mp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#8a5300"/></marker></defs>
+<rect x="330" y="10" width="320" height="450" rx="8" fill="#f3f6f4" stroke="#14201b"/>
+<text x="350" y="36" font-size="15" font-weight="700">Programme serveur</text>
+<g fill="#fff" stroke="#0b6b4b" stroke-width="2">
+<rect x="350" y="52" width="280" height="62" rx="6"/><rect x="350" y="150" width="280" height="56" rx="6"/><rect x="350" y="226" width="280" height="56" rx="6"/><rect x="350" y="302" width="280" height="56" rx="6"/></g>
+<rect x="350" y="388" width="280" height="56" rx="6" fill="#fff" stroke="#8a5300" stroke-width="2" stroke-dasharray="6 4"/>
+<g font-size="15" font-weight="700"><text x="364" y="78">Serveur</text><text x="364" y="174">ClientHandler 1</text><text x="364" y="250">ClientHandler 2</text><text x="364" y="326">ClientHandler 3</text><text x="364" y="412">Relais audio / vidéo</text></g>
+<g font-size="13.5" fill="#56635d"><text x="364" y="100">thread main : accept() en boucle</text><text x="364" y="194">un thread, pour Alae</text><text x="364" y="270">un thread, pour Badr</text><text x="364" y="346">un thread, pour Chaima</text><text x="364" y="432">UDP, port 5001 (phase 5)</text></g>
+<path d="M490 116V146" stroke="#0b6b4b" stroke-width="2" marker-end="url(#m)"/><text x="502" y="137" font-size="13.5" fill="#0b6b4b">crée et lance</text>
+<g fill="#fff" stroke="#14201b" stroke-width="1.5"><rect x="10" y="150" width="170" height="56" rx="6"/><rect x="10" y="226" width="170" height="56" rx="6"/><rect x="10" y="302" width="170" height="56" rx="6"/></g>
+<g font-size="15" font-weight="700"><text x="26" y="183">Client d'Alae</text><text x="26" y="259">Client de Badr</text><text x="26" y="335">Client de Chaima</text></g>
+<g stroke="#0b6b4b" stroke-width="2"><path d="M184 178H346" marker-start="url(#m)" marker-end="url(#m)"/><path d="M184 254H346" marker-start="url(#m)" marker-end="url(#m)"/><path d="M184 330H346" marker-start="url(#m)" marker-end="url(#m)"/></g>
+<g font-size="13.5" fill="#0b6b4b" text-anchor="middle"><text x="256" y="169">socket TCP</text><text x="256" y="245">socket TCP</text><text x="256" y="321">socket TCP</text></g>
+<path d="M760 218v76c0 10 28 18 64 18s64-8 64-18v-76" fill="#fff" stroke="#14201b" stroke-width="1.5"/><ellipse cx="824" cy="218" rx="64" ry="17" fill="#fff" stroke="#14201b" stroke-width="1.5"/>
+<text x="824" y="262" text-anchor="middle" font-size="15" font-weight="700">MySQL</text><text x="824" y="284" text-anchor="middle" font-size="13.5" fill="#56635d">port 3308</text>
+<g stroke="#8a5300" stroke-width="2" stroke-dasharray="6 4" fill="none"><path d="M634 178L756 236" marker-end="url(#mp)"/><path d="M634 254H756" marker-end="url(#mp)"/><path d="M634 330L756 272" marker-end="url(#mp)"/></g>
+<text x="664" y="174" font-size="13.5" fill="#8a5300">requêtes (phase 4)</text>
+<path d="M654 83H824V197" fill="none" stroke="#0b6b4b" stroke-width="2" marker-end="url(#m)"/><text x="664" y="74" font-size="13.5" fill="#0b6b4b">ServeurMain vérifie au démarrage</text>
+</svg>
+</div>
+<p>Le serveur fonctionne déjà avec plusieurs clients, mais la fenêtre JavaFX (<code>ClientApp</code>) est encore une fenêtre de test : <strong>elle ne se connecte pas encore au serveur</strong>. Ce sera la phase 3.</p>
+
+<h2 id="fichiers">3. Les fichiers</h2>
+<p>Le code est rangé par rôle : un package par responsabilité. Tout est dans <code>src/main/java/ma/ensi/messagerie/</code>.</p>
+<div class="scroll"><table>
+<thead><tr><th>Package</th><th>Fichier</th><th>Rôle</th><th>État</th></tr></thead>
+<tbody>
+<tr><td rowspan="3"><code>serveur</code></td><td><code>ServeurMain</code></td><td>Contient <code>main</code>. Vérifie MySQL, puis démarre le serveur.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td><code>Serveur</code></td><td>Attend les clients et crée un <code>ClientHandler</code> pour chacun.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td><code>ClientHandler</code></td><td>Communique avec un seul client, dans son propre thread.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td rowspan="2"><code>dao</code></td><td><code>UtilisateurDAO</code></td><td>Cherche un utilisateur par son email. Aujourd'hui : 3 utilisateurs de test écrits dans le code ; MySQL en phase 4.</td><td><span class="tag fait">Version de test</span></td></tr>
+<tr><td><code>ConnexionBD</code></td><td>Ouvre une connexion à MySQL avec les paramètres de <code>db.properties</code>.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td rowspan="2"><code>client</code></td><td><code>Launcher</code></td><td>Point d'entrée du <code>.jar</code> : lance <code>ClientApp</code>.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td><code>ClientApp</code></td><td>Fenêtre JavaFX. Aujourd'hui une simple fenêtre de test.</td><td><span class="tag prevu">À compléter</span></td></tr>
+<tr><td rowspan="2"><code>common</code></td><td><code>Protocol</code></td><td>Les noms des commandes et les ports, partagés par le client et le serveur.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td><code>Packet</code></td><td>Transforme une ligne de texte en objet, et inversement.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td rowspan="2"><code>model</code></td><td><code>Utilisateur</code></td><td>Un utilisateur : id, nom, email, mot de passe.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td><code>Message</code>, <code>Conversation</code>…</td><td>Les autres classes du diagramme de classes.</td><td><span class="tag prevu">Prévu</span></td></tr>
+<tr><td><code>media</code></td><td>à définir</td><td>Micro, webcam et envoi UDP pour les appels.</td><td><span class="tag prevu">Phase 5</span></td></tr>
+</tbody></table></div>
+<p>Au démarrage, les classes s'appellent dans cet ordre :</p>
+<pre><code>ServeurMain.main()  →  Serveur.demarrer()  →  ClientHandler.run()   (une fois par client)</code></pre>
+
+<h2 id="pas">4. Le flux, pas à pas</h2>
+<p>Avancez étape par étape et observez les trois threads. Le point important : quand l'un est <strong>bloqué</strong>, les autres continuent.</p>
+<div class="pas">
+<div aria-live="polite"><h3 id="pt"></h3><p class="texte" id="px"></p></div>
+<div class="fils" id="pf"></div>
+<div class="boutons"><button class="sec" id="prec" type="button">Précédent</button><button id="suiv" type="button">Suivant</button><span id="pn"></span></div>
+</div>
+<p>Un échange complet entre un client et le serveur, avec le code actuel :</p>
+<div class="scroll" id="seq1"></div>
+
+<h2 id="code">5. Le code expliqué</h2>
+<h3>ServeurMain : le point d'entrée</h3>
+<div class="bloc"><pre><code class="java">try (Connection connexion = ConnexionBD.getConnection()) {
+    ...
+} catch (SQLException | IllegalStateException e) {
+    System.err.println(...);
+    System.exit(1);
+}</code></pre><p>On vérifie que MySQL répond. Sinon, on affiche l'erreur et le programme s'arrête : il faut donc lancer WAMP avant le serveur.</p></div>
+<div class="bloc"><pre><code class="java">Serveur serveur = new Serveur(Protocol.PORT_TCP);
+serveur.demarrer();</code></pre><p>On crée le serveur sur le port 5000 et on le démarre. <code>demarrer()</code> contient une boucle infinie : le programme reste dedans.</p></div>
+
+<h3>Serveur : accueillir les clients</h3>
+<div class="bloc"><pre><code class="java">try (ServerSocket serverSocket = new ServerSocket(port)) {</code></pre><p>Ouvre la « porte d'entrée » sur le port. Si le port est déjà pris (serveur lancé deux fois), une <code>IOException</code> est levée. Écrit entre parenthèses après <code>try</code>, le <code>ServerSocket</code> est fermé automatiquement à la fin.</p></div>
+<div class="bloc"><pre><code class="java">while (true) {
+    Socket socket = serverSocket.accept();</code></pre><p>La boucle est infinie car on ne sait pas combien de clients viendront. <code>accept()</code> <strong>bloque</strong> jusqu'à l'arrivée d'un client, puis renvoie le <code>Socket</code> relié à ce client.</p></div>
+<div class="bloc"><pre><code class="java">    ClientHandler client = new ClientHandler(socket, this);
+    client.start();
+}</code></pre><p>On confie ce socket à un nouveau <code>ClientHandler</code>. <code>this</code> est le serveur lui-même : le <code>ClientHandler</code> en a besoin pour accéder à la liste des connectés. <code>start()</code> lance son thread et rend la main tout de suite : la boucle revient à <code>accept()</code>.</p></div>
+
+<div class="bloc"><pre><code class="java">private Map&lt;Integer, ClientHandler&gt; connectes
+        = new HashMap&lt;&gt;();
+
+public synchronized boolean connecter(...) {
+    if (connectes.containsKey(utilisateur.getId())) {
+        return false;
+    }
+    connectes.put(utilisateur.getId(), client);
+    return true;
+}</code></pre><p>La liste des connectés : pour chaque id d'utilisateur, son <code>ClientHandler</code>. Tous les threads la partagent, d'où <code>synchronized</code>. Sans lui, deux connexions simultanées au même compte pourraient passer le <code>if</code> toutes les deux.</p></div>
+
+<h3>ClientHandler : s'occuper d'un client</h3>
+<div class="bloc"><pre><code class="java">public class ClientHandler extends Thread {
+
+    private Socket socket;
+    private BufferedReader in;
+    private PrintWriter out;</code></pre><p><code>extends Thread</code> : chaque objet <code>ClientHandler</code> est un thread. Il possède <strong>son</strong> socket, <strong>son</strong> lecteur <code>in</code> et <strong>son</strong> écrivain <code>out</code>.</p></div>
+<div class="bloc large"><pre><code class="java">in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
+out = new PrintWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8), true);</code></pre>
+<div><p>Un socket ne transporte que des <strong>octets</strong>. On l'emballe donc en plusieurs couches :</p>
+<ul><li><code>InputStreamReader</code> et <code>OutputStreamWriter</code> convertissent entre octets et caractères, en UTF-8 pour garder les accents.</li>
+<li><code>BufferedReader</code> ajoute <code>readLine()</code>, pour lire une ligne entière.</li>
+<li><code>PrintWriter</code> ajoute <code>println()</code>. Le <code>true</code> final envoie la ligne immédiatement, sans la garder en mémoire.</li></ul></div></div>
+<div class="bloc"><pre><code class="java">String ligne = in.readLine();
+while (ligne != null) {
+    traiter(ligne);
+    ligne = in.readLine();
+}</code></pre><p>On lit une ligne, on la traite, on attend la suivante. <code>readLine()</code> <strong>bloque</strong> tant que rien n'arrive, et renvoie <code>null</code> quand le client ferme la connexion : la boucle s'arrête.</p></div>
+<div class="bloc"><pre><code class="java">} catch (IOException e) {
+    System.out.println("Connexion perdue : " ...);
+} finally {
+    fermer();
+}</code></pre><p>Deux façons de partir : proprement (<code>null</code>) ou brutalement (exception). Dans les deux cas, <code>finally</code> s'exécute : l'utilisateur est retiré des connectés et le socket est fermé. Les autres clients ne sont pas touchés.</p></div>
+<div class="bloc"><pre><code class="java">private void traiter(String ligne) {
+    Packet packet = Packet.parse(ligne);
+    if (packet.getCommande().equals(Protocol.LOGIN)) {
+        login(packet);
+    } else if (utilisateur == null) {
+        envoyerErreur(packet, Protocol.NON_CONNECTE, ...);
+    } else {
+        envoyerErreur(packet, Protocol.COMMANDE_INCONNUE, ...);
+    }
+}</code></pre><p>La ligne devient un <code>Packet</code>, puis on choisit quoi faire selon la commande. L'attribut <code>utilisateur</code> vaut <code>null</code> tant que le client n'est pas identifié : il ne peut alors rien faire d'autre que <code>LOGIN</code>. Les prochaines commandes seront ajoutées ici.</p></div>
+<div class="bloc"><pre><code class="java">Utilisateur u = utilisateurDAO.trouverParEmail(email);
+
+if (u == null || !u.getMdp().equals(mdp)) {
+    // LOGIN_FAIL : IDENTIFIANTS_INCORRECTS
+} else if (!serveur.connecter(u, this)) {
+    // LOGIN_FAIL : DEJA_CONNECTE
+} else {
+    utilisateur = u;
+    // LOGIN_OK
+}</code></pre><p>Le cœur de <code>login()</code> : chercher l'utilisateur, vérifier le mot de passe, puis l'ajouter aux connectés. Email inconnu et mauvais mot de passe donnent la <strong>même réponse</strong>, pour ne pas révéler quels comptes existent.</p></div>
+<div class="bloc"><pre><code class="java">public synchronized void envoyer(Packet packet) {
+    out.println(packet.toLigne());
+}</code></pre><p>Transforme le <code>Packet</code> en ligne et l'écrit au client. <code>public</code>, car plus tard le thread de Badr devra pouvoir écrire à Alae. <code>synchronized</code>, pour que deux threads n'écrivent pas en même temps.</p></div>
+
+<h3>Protocol : les noms des commandes</h3>
+<div class="bloc"><pre><code class="java">public static final int PORT_TCP = 5000;
+public static final String LOGIN = "LOGIN";</code></pre><p><code>static final</code> : une constante. On écrit <code>Protocol.LOGIN</code> au lieu de <code>"LOGIN"</code> : une faute de frappe devient une erreur de compilation, au lieu d'un bug difficile à trouver.</p></div>
+
+<h3>Packet : du texte à l'objet, et inversement</h3>
+<div class="bloc"><pre><code class="java">Packet p = Packet.parse("MSG_SEND|5|Salut");
+p.getCommande();   // "MSG_SEND"
+p.getInt(0);       // 5
+p.get(1);          // "Salut"</code></pre><p><strong>Réception.</strong> <code>parse()</code> coupe la ligne à chaque <code>|</code>. Le premier champ est la commande, les autres sont les paramètres, numérotés à partir de 0.</p></div>
+<div class="bloc"><pre><code class="java">Packet p = new Packet(Protocol.MSG_SEND, "5", "10|20");
+p.toLigne();       // MSG_SEND|5|10\p20</code></pre><p><strong>Envoi.</strong> <code>toLigne()</code> recolle les morceaux. Si le texte contient <code>|</code> ou un retour à la ligne, il est <strong>échappé</strong> (remplacé par <code>\p</code> ou <code>\n</code>), sinon la commande serait mal découpée. <code>parse()</code> remet ensuite le texte d'origine.</p></div>
+
+<h2 id="notions">6. Les notions</h2>
+<h3>Adresse IP et port</h3>
+<p>L'adresse IP désigne la <strong>machine</strong>, le port désigne le <strong>programme</strong> sur cette machine. <code>localhost</code> veut dire « mon propre PC ».</p>
+<div class="scroll"><table><thead><tr><th>Port</th><th>Utilisé par</th></tr></thead><tbody>
+<tr><td>5000 (TCP)</td><td>Notre serveur : connexion, messages, commandes</td></tr>
+<tr><td>5001 (UDP)</td><td>Le son et l'image des appels <span class="tag prevu">Prévu</span></td></tr>
+<tr><td>3308</td><td>MySQL de WAMP</td></tr></tbody></table></div>
+
+<h3>Socket et ServerSocket</h3>
+<p>Un <strong>socket</strong> est le bout d'une connexion, comme un téléphone pendant un appel. Le <code>ServerSocket</code> sert seulement à attendre les appels. Avec 3 clients, le serveur a <strong>1 <code>ServerSocket</code> et 3 <code>Socket</code></strong>.</p>
+<pre><code>Client                              Serveur
+ out  ──────── "Salut" ─────────►   in
+ in   ◄──────── "ERROR|..." ─────   out</code></pre>
+<p style="margin-top:12px">Le <code>out</code> de l'un arrive dans le <code>in</code> de l'autre.</p>
+
+<h3>TCP et UDP</h3>
+<div class="scroll"><table><thead><tr><th></th><th>TCP</th><th>UDP</th></tr></thead><tbody>
+<tr><td>Garantie</td><td>Tout arrive, dans l'ordre, tant que la connexion tient</td><td>Des paquets peuvent se perdre ou arriver en désordre</td></tr>
+<tr><td>Avantage</td><td>Fiable</td><td>Pas d'attente pour renvoyer ce qui est perdu</td></tr>
+<tr><td>Dans le projet</td><td>Messages et commandes</td><td>Audio et vidéo : une image en retard ne sert à rien</td></tr>
+<tr><td>Classes Java</td><td><code>Socket</code>, <code>ServerSocket</code></td><td><code>DatagramSocket</code></td></tr></tbody></table></div>
+
+<h3>Méthode bloquante</h3>
+<p>Une méthode <strong>bloquante</strong> met le thread en pause jusqu'à ce que quelque chose arrive. Il y en a deux dans notre code : <code>accept()</code> attend un client, <code>readLine()</code> attend une ligne. C'est la raison d'être des threads dans ce projet.</p>
+
+<h3>Thread</h3>
+<p>Un thread est une suite d'instructions qui s'exécute <strong>en même temps</strong> que d'autres dans le même programme. Sans threads, le serveur resterait bloqué sur le <code>readLine()</code> du premier client et personne d'autre ne serait accueilli.</p>
+<div class="scroll"><table><thead><tr><th>Appel</th><th>Effet</th></tr></thead><tbody>
+<tr><td><code>client.start()</code></td><td>Crée un nouveau thread, qui exécute <code>run()</code> en parallèle. <strong>C'est ce qu'il faut.</strong></td></tr>
+<tr><td><code>client.run()</code></td><td>Simple appel de méthode, sans nouveau thread : <code>Serveur</code> reste bloqué sur ce client.</td></tr></tbody></table></div>
+
+<h3>synchronized</h3>
+<p>Quand deux threads utilisent le même objet en même temps, le résultat peut être faux. <code>synchronized</code> fonctionne comme un verrou : un seul thread à la fois peut exécuter une méthode <code>synchronized</code> d'un même objet, l'autre attend son tour.</p>
+
+<h3>Protocole</h3>
+<p>C'est la langue commune du client et du serveur. Dans notre projet, une commande est une ligne de texte dont les champs sont séparés par <code>|</code> :</p>
+<pre><code>MSG_SEND|5|Salut Badr !
+   │     │      └─ le texte
+   │     └─ numéro de la conversation
+   └─ nom de la commande</code></pre>
+<p style="margin-top:12px">La liste complète est dans <a href="PROTOCOLE.md">PROTOCOLE.md</a>. Le code est dans <code>Protocol</code> et <code>Packet</code>. <span class="tag fait">Fait</span></p>
+
+<h3>DAO</h3>
+<p>Un DAO (<em>Data Access Object</em>) est une classe qui contient les requêtes SQL, comme <code>ColisDAOImpl</code> dans le CC1 blanc. Le reste du code n'écrit jamais de SQL. Grâce à cela, quand <code>UtilisateurDAO</code> passera des utilisateurs de test à MySQL, la recherche dans <code>ClientHandler</code> ne changera pas. <span class="tag prevu">MySQL en phase 4</span></p>
+
+<h2 id="suite">7. La suite : un vrai message</h2>
+<p><span class="tag prevu">Prévu</span> Quand les phases 2 à 4 seront finies, voici le trajet d'un message d'Alae vers Badr :</p>
+<div class="scroll" id="seq2"></div>
+<ol>
+<li>Le client d'Alae envoie la commande à <strong>son</strong> <code>ClientHandler</code>.</li>
+<li>Le serveur vérifie qu'Alae fait partie de la conversation, puis enregistre le message.</li>
+<li>Il confirme à Alae avec <code>MSG_SENT</code>.</li>
+<li>Le <code>ClientHandler</code> d'Alae appelle <code>envoyer()</code> sur celui de Badr, qui transmet à son client. C'est là que <code>synchronized</code> devient utile.</li>
+</ol>
+<p>Si Badr est hors ligne, le message reste en base et Badr le verra dans l'historique.</p>
+
+<h2 id="essayer">8. Essayer soi-même</h2>
+<ol>
+<li>Démarrer WAMP (MySQL).</li>
+<li>Dans IntelliJ, lancer <code>ServeurMain</code>. La console affiche <code>Serveur démarré sur le port 5000</code>.</li>
+<li>Ouvrir PowerShell et coller ce mini-client :</li>
+</ol>
+<pre><code>$c = New-Object Net.Sockets.TcpClient("localhost", 5000)
+$w = New-Object IO.StreamWriter($c.GetStream())
+$w.AutoFlush = $true
+$r = New-Object IO.StreamReader($c.GetStream())
+$w.WriteLine("LOGIN|alae@mail.com|1234")
+$r.ReadLine()</code></pre>
+<p style="margin-top:12px"><strong>N'oubliez pas la ligne <code>AutoFlush</code></strong> : sans elle, la commande reste en mémoire dans PowerShell, le serveur ne reçoit rien et <code>ReadLine()</code> attend sans fin.</p>
+<p style="margin-top:12px">PowerShell affiche <code>LOGIN_OK|1|Alae</code>. Les autres comptes de test sont <code>badr@mail.com</code> et <code>chaima@mail.com</code>, avec le même mot de passe. Pour se déconnecter : <code>$c.Close()</code>.</p>
+<p>À essayer aussi, dans une <strong>deuxième</strong> fenêtre PowerShell, sans fermer la première :</p>
+<div class="scroll"><table><thead><tr><th>Ligne envoyée</th><th>Réponse</th></tr></thead><tbody>
+<tr><td><code>Salut</code></td><td><code>ERROR|Salut|NON_CONNECTE|Connectez-vous d'abord</code></td></tr>
+<tr><td><code>LOGIN|badr@mail.com|faux</code></td><td><code>LOGIN_FAIL|IDENTIFIANTS_INCORRECTS</code></td></tr>
+<tr><td><code>LOGIN|alae@mail.com|1234</code></td><td><code>LOGIN_FAIL|DEJA_CONNECTE</code></td></tr>
+<tr><td><code>LOGIN|badr@mail.com|1234</code></td><td><code>LOGIN_OK|2|Badr</code></td></tr></tbody></table></div>
+
+<h2 id="questions">9. Questions du prof</h2>
+<p>Essayez de répondre avant d'ouvrir.</p>
+<details><summary>Pourquoi un thread par client ?</summary><p>Parce que <code>readLine()</code> bloque. Avec un seul thread, attendre le message d'un client empêcherait de servir les autres et d'en accepter de nouveaux.</p></details>
+<details><summary>Quelle est la différence entre Socket et ServerSocket ?</summary><p><code>ServerSocket</code> attend les connexions. <code>Socket</code> sert à échanger des données avec un client précis ; c'est <code>accept()</code> qui le fournit.</p></details>
+<details><summary>Pourquoi start() et pas run() ?</summary><p><code>start()</code> crée un nouveau thread qui exécute <code>run()</code>. Appeler <code>run()</code> directement l'exécuterait dans le thread du serveur, qui resterait bloqué.</p></details>
+<details><summary>Que se passe-t-il si un client ferme brutalement ?</summary><p>En général, <code>readLine()</code> lève une <code>IOException</code> dans le thread de ce client. Elle est attrapée, <code>finally</code> ferme le socket, et les autres threads continuent.</p></details>
+<details><summary>Pourquoi envoyer() est-elle synchronized ?</summary><p>Plusieurs threads pourront écrire au même client : le sien, et celui d'un autre client qui lui transmet un message. Le verrou fait passer les envois un par un.</p></details>
+<details><summary>Que se passe-t-il si deux clients se connectent au même compte en même temps ?</summary><p>Un seul réussit. <code>connecter()</code> est <code>synchronized</code> : la vérification et l'ajout se font d'un seul bloc, donc le deuxième thread trouve le compte déjà présent et reçoit <code>DEJA_CONNECTE</code>.</p></details>
+<details><summary>Pourquoi préciser UTF-8 ?</summary><p>Le client et le serveur doivent utiliser le même encodage. Sinon, les accents peuvent être abîmés entre deux machines configurées différemment.</p></details>
+<details><summary>Pourquoi échapper le caractère | dans un message ?</summary><p>Parce que <code>|</code> sépare les champs. Sans échappement, le texte « 10|20 » serait lu comme deux paramètres au lieu d'un.</p></details>
+<details><summary>Quel est l'inconvénient d'un thread par client ?</summary><p>Chaque thread consomme de la mémoire : avec des milliers de clients, ce serait trop lourd. Pour ce projet, avec quelques clients, c'est la solution la plus simple.</p></details>
+</main>
+</div>
+
+<script>
+const esc = s => s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+/* Coloration simple du Java */
+document.querySelectorAll('code.java').forEach(el => {
+  const re = /("[^"]*")|(\/\/.*)|\b(public|private|class|extends|void|new|try|catch|finally|while|true|null|synchronized)\b/g;
+  let html = '', i = 0;
+  for (const m of el.textContent.matchAll(re)) {
+    html += esc(el.textContent.slice(i, m.index)) + `<span class="${m[1] ? 's' : m[2] ? 'c' : 'k'}">${esc(m[0])}</span>`;
+    i = m.index + m[0].length;
+  }
+  el.innerHTML = html + esc(el.textContent.slice(i));
+});
+
+/* Pas à pas : [titre, texte, main, handler d'Alae, handler de Badr] ; chaque thread = [état, code] */
+const T = 'travaille', B = 'bloque', A = ['absent', ''], F = ['fini', ''];
+const accept = [B, 'serverSocket.accept()'], lire = [B, 'in.readLine()'];
+const etapes = [
+  ['Le serveur démarre', 'Le thread main ouvre le port 5000. Il n\'y a encore aucun client, donc aucun ClientHandler.', [T, 'new ServerSocket(port)'], A, A],
+  ['Le serveur attend', 'accept() bloque le thread main jusqu\'à l\'arrivée de quelqu\'un.', accept, A, A],
+  ['Alae se connecte', 'accept() renvoie le socket relié à Alae. Le thread main crée un ClientHandler avec ce socket, puis appelle start().', [T, 'new ClientHandler(socket, this)'], A, A],
+  ['Un nouveau thread commence', 'Le ClientHandler d\'Alae exécute run() de son côté. Le thread main est déjà retourné attendre le client suivant.', accept, [T, 'run()'], A],
+  ['Tout le monde attend', 'Le thread d\'Alae attend un message, le thread main attend un client. Ils se bloquent chacun de leur côté, sans se gêner.', accept, lire, A],
+  ['Badr se connecte', 'Même scénario : un deuxième ClientHandler démarre. Alae est toujours connecté et n\'a rien remarqué.', accept, lire, [T, 'run()']],
+  ['Alae s\'identifie', 'readLine() renvoie la ligne LOGIN|alae@mail.com|1234 dans le thread d\'Alae. Il vérifie le mot de passe et répond LOGIN_OK|1|Alae. Les autres threads ne bougent pas.', accept, [T, 'login(packet)'], lire],
+  ['Alae quitte l\'application', 'readLine() renvoie null : la boucle se termine, puis finally appelle fermer().', accept, [T, 'fermer()'], lire],
+  ['Le thread d\'Alae est terminé', 'Quand run() se termine, le thread s\'arrête. Badr reste connecté et le serveur peut accueillir d\'autres clients.', accept, F, lire]
+];
+const noms = ['Thread main (Serveur)', 'ClientHandler d\'Alae', 'ClientHandler de Badr'];
+const etats = {travaille: 'Travaille', bloque: 'Bloqué, il attend', absent: 'N\'existe pas encore', fini: 'Terminé'};
+const $ = id => document.getElementById(id);
+let n = 0;
+function afficher() {
+  const e = etapes[n];
+  $('pt').textContent = e[0];
+  $('px').textContent = e[1];
+  $('pf').innerHTML = noms.map((nom, i) => {
+    const [etat, code] = e[i + 2];
+    return `<div class="fil ${etat}"><b>${nom}</b><span>${etats[etat]}</span>${code ? `<code>${esc(code)}</code>` : ''}</div>`;
+  }).join('');
+  $('pn').textContent = `Étape ${n + 1} sur ${etapes.length}`;
+  $('prec').disabled = n === 0;
+  $('suiv').disabled = n === etapes.length - 1;
+}
+$('prec').onclick = () => { n--; afficher(); };
+$('suiv').onclick = () => { n++; afficher(); };
+afficher();
+
+/* Diagrammes de séquence : même notation que UML/Diagrammes de sequence */
+function sequence(id, titre, P, S) {
+  const cw = P.length > 3 ? 185 : 290, x0 = 90, X = i => x0 + i * cw, W = 2 * x0 + (P.length - 1) * cw + (S.some(([f, t]) => f === t && f === P.length - 1) ? 60 : 0);
+  let y = 100, out = '';
+  S.forEach(([f, t, m, r], k) => {
+    const a = X(f), b = X(t), lab = esc((k + 1) + '. ' + m);
+    if (f === t) {
+      out += `<path d="M${a},${y}h34v22h-33" fill="none" stroke="#14201b" stroke-width="1.3" marker-end="url(#${id}f)"/><text x="${a + 42}" y="${y + 16}" font-size="13.5">${lab}</text>`;
+      y += 54;
+    } else {
+      out += `<line x1="${a}" y1="${y}" x2="${b}" y2="${y}" stroke="#14201b" stroke-width="1.3" ${r ? 'stroke-dasharray="6 4"' : ''} marker-end="url(#${id}f)"/><text x="${(a + b) / 2}" y="${y - 8}" font-size="13.5" text-anchor="middle" stroke="#fff" stroke-width="5" paint-order="stroke">${lab}</text>`;
+      y += 44;
+    }
+  });
+  const tetes = P.map((p, i) => `<rect x="${X(i) - 82}" y="10" width="164" height="42" fill="#fff" stroke="#14201b"/><text x="${X(i)}" y="36" text-anchor="middle" font-size="13.5" font-weight="700">${esc(p)}</text><line x1="${X(i)}" y1="52" x2="${X(i)}" y2="${y}" stroke="#8a9690" stroke-dasharray="4 4"/>`).join('');
+  $(id).innerHTML = `<svg viewBox="0 0 ${W} ${y + 6}" role="img" aria-label="${esc(titre)}" fill="#14201b"><defs><marker id="${id}f" viewBox="0 0 12 10" refX="11" refY="5" markerWidth="12" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L12,5L0,10z"/></marker></defs>${tetes}${out}</svg>`;
+}
+sequence('seq1', 'Séquence : un client se connecte, envoie LOGIN, reçoit LOGIN_OK et part',
+  ['Client', ':Serveur', ':ClientHandler'],
+  [[0, 1, 'connexion au port 5000'], [1, 2, 'new ClientHandler(socket, this), start()'], [0, 2, 'LOGIN|alae@mail.com|1234'], [2, 2, 'login()'], [2, 0, 'LOGIN_OK|1|Alae', 1], [0, 2, 'fermeture de la connexion'], [2, 2, 'fermer()']]);
+sequence('seq2', 'Séquence prévue : Alae envoie un message à Badr',
+  ['Client Alae', ':ClientHandler (A)', 'MySQL', ':ClientHandler (B)', 'Client Badr'],
+  [[0, 1, 'MSG_SEND|5|Salut'], [1, 1, 'vérifier le participant'], [1, 2, 'enregistrer'], [2, 1, 'idMessage = 31', 1], [1, 0, 'MSG_SENT|31|5|…', 1], [1, 3, 'envoyer(…)'], [3, 4, 'MSG_RECEIVE|31|5|…']]);
+</script>
+</body>
+</html>
