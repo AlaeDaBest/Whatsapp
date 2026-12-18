@@ -6,13 +6,16 @@ client JavaFX, serveur multithread, sockets TCP/UDP, base MySQL.
 ## Prérequis
 
 - JDK 21
-- MySQL (WAMP) sur le port **3308**, avec une base `messagerie`
+- MySQL (WAMP) sur le port **3308**
 - Maven (inclus dans IntelliJ IDEA)
 
 ## Configuration
 
 Copier `db.properties.example` en `db.properties` (à la racine du projet) et l'adapter si besoin.
 Ce fichier n'est pas envoyé sur GitHub.
+
+Créer la base : dans phpMyAdmin (serveur **MySQL**, port 3308), onglet *Importer*, choisir `sql/schema.sql`.
+Le script crée les tables et trois comptes de test (mot de passe `1234`).
 
 ## Lancer
 

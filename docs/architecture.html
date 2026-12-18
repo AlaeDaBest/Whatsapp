@@ -422,6 +422,28 @@ public void erreur(String raison) { ... }</code></pre><p>La suite arrive par les
 <h3>DAO</h3>
 <p>Un DAO (<em>Data Access Object</em>) est une classe qui contient les requêtes SQL, comme <code>ColisDAOImpl</code> dans le CC1 blanc. Le reste du code n'écrit jamais de SQL. Grâce à cela, quand les DAO passeront de la mémoire à MySQL, <code>ClientHandler</code> ne changera presque pas. <span class="tag prevu">MySQL en phase 4</span></p>
 
+<h3>Les tables de la base</h3>
+<p>Le script <code>sql/schema.sql</code> crée une table par classe du diagramme de classes, sauf pour l'héritage. Les DAO ne les utilisent pas encore.</p>
+<div class="scroll"><table>
+<thead><tr><th>Table</th><th>Classe du diagramme</th><th>Contenu</th></tr></thead>
+<tbody>
+<tr><td><code>utilisateur</code></td><td>Utilisateur</td><td>Nom, email unique, mot de passe haché.</td></tr>
+<tr><td><code>conversation</code></td><td>Conversation, ConversationPrivee, Groupe</td><td>La colonne <code>type</code> vaut <code>PRIVEE</code> ou <code>GROUPE</code>.</td></tr>
+<tr><td><code>participant</code></td><td>Participant, MembreGroupe</td><td>Qui est dans quelle conversation, avec son rôle.</td></tr>
+<tr><td><code>message</code></td><td>Message</td><td>Texte, expéditeur, conversation, date.</td></tr>
+<tr><td><code>accuse_message</code></td><td>AccuseMessage</td><td>Envoyé, reçu ou lu, pour chaque destinataire.</td></tr>
+<tr><td><code>piece_jointe</code></td><td>PieceJointe</td><td>Nom et chemin du fichier joint à un message.</td></tr>
+<tr><td><code>appel</code></td><td>Appel</td><td>Audio ou vidéo, statut, début et fin.</td></tr>
+<tr><td><code>appel_participant</code></td><td>AppelParticipant</td><td>Qui a participé à quel appel.</td></tr>
+</tbody></table></div>
+<p>Trois règles pour passer du diagramme aux tables :</p>
+<ul>
+<li><strong>Association « 1 à plusieurs »</strong> : une clé étrangère du côté « plusieurs ». Un message a un seul expéditeur, donc <code>message</code> contient <code>id_expediteur</code>.</li>
+<li><strong>Association « plusieurs à plusieurs »</strong> : une table entre les deux. <code>participant</code> relie <code>utilisateur</code> et <code>conversation</code> ; sa clé primaire est la paire des deux identifiants.</li>
+<li><strong>Composition (losange noir)</strong> : <code>ON DELETE CASCADE</code>. Supprimer une conversation supprime aussi ses messages.</li>
+</ul>
+<p>Pour l'<strong>héritage</strong>, une seule table suffit, avec une colonne <code>type</code> : <code>ConversationPrivee</code> n'ajoute aucun attribut, et les colonnes du groupe restent <code>NULL</code> pour elle.</p>
+
 <h2 id="suite">7. Le trajet d'un message</h2>
 <p><span class="tag fait">Fait</span> Alae a d'abord ouvert la conversation avec <code>CONV_OPEN|2</code> et a reçu <code>CONV_OPENED|1|2|Salma</code> : la conversation a le numéro 1. Voici ensuite le trajet de son message :</p>
 <div class="scroll" id="seq2"></div>

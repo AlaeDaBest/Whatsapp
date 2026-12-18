@@ -13,7 +13,7 @@
 | 1. Conception (UML + protocole) | IN PROGRESS |
 | 2. Socle réseau (console) | DONE |
 | 3. Interface JavaFX | DONE |
-| 4. Base de données | TODO |
+| 4. Base de données | IN PROGRESS |
 | 5. Appels audio / vidéo 1-1 → **Livrable V1** | TODO |
 | 6. Groupes | TODO |
 | 7. Réunions de groupe → **Livrable V2** | TODO |
@@ -46,7 +46,7 @@
 | 1.4 | Diagramme de cas d'utilisation | IN PROGRESS |
 | 1.5 | Diagrammes de séquence : connexion, message, appel 1-1 | IN PROGRESS |
 | 1.6 | Document du protocole (liste des commandes client ↔ serveur) → [docs/PROTOCOLE.md](docs/PROTOCOLE.md) | DONE |
-| 1.7 | Script `schema.sql` (tables à partir du diagramme de classes) | TODO |
+| 1.7 | Script [`sql/schema.sql`](sql/schema.sql) (tables à partir du diagramme de classes) | DONE |
 | 1.8 | Diagramme de Gantt (planning) | TODO |
 
 ## 2. Socle réseau (sans interface)
@@ -76,7 +76,7 @@
 | # | Tâche | État |
 |---|---|---|
 | 4.1 | Créer la base dans phpMyAdmin avec `schema.sql` | TODO |
-| 4.2 | Fichier `db.properties` (url, utilisateur, mot de passe) | TODO |
+| 4.2 | Fichier `db.properties` (url, utilisateur, mot de passe) | DONE |
 | 4.3 | DAO : `UtilisateurDAO`, `ConversationDAO`, `MessageDAO` | TODO |
 | 4.4 | Mots de passe hachés (jBCrypt) | TODO |
 | 4.5 | Historique des conversations chargé à l'ouverture | TODO |
