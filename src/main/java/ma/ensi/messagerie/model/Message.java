@@ -17,7 +17,7 @@ public class Message {
         this.conversation = conversation;
         this.expediteur = expediteur;
         this.contenu = contenu;
-        this.dateEnvoi = LocalDateTime.now();
+        this.dateEnvoi = LocalDateTime.now().withNano(0);   // à la seconde près, comme dans la base
     }
 
     public int getId() {

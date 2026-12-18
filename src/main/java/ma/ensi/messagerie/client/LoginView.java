@@ -91,6 +91,8 @@ public class LoginView extends StackPane implements EcouteurClient {
             afficherErreur("Email ou mot de passe incorrect");
         } else if (raison.equals(Protocol.DEJA_CONNECTE)) {
             afficherErreur("Ce compte est déjà connecté ailleurs");
+        } else if (raison.equals(Protocol.ERREUR_SERVEUR)) {
+            afficherErreur("Le serveur a un problème. Réessayez plus tard.");
         } else {
             afficherErreur(raison);
         }

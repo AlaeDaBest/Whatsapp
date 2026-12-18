@@ -2,41 +2,41 @@ package ma.ensi.messagerie.dao;
 
 import ma.ensi.messagerie.model.Utilisateur;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 
 /**
- * Donne accès aux utilisateurs.
- * Provisoire : des utilisateurs de test écrits dans le code. À l'étape 4, ils viendront de MySQL
- * et les mots de passe seront hachés.
+ * Donne accès aux utilisateurs de la base.
  */
 public class UtilisateurDAO {
 
-    private List<Utilisateur> utilisateurs = new ArrayList<>();
-
-    public UtilisateurDAO() {
-        utilisateurs.add(new Utilisateur(1, "Alae", "alae@mail.com", "1234"));
-        utilisateurs.add(new Utilisateur(2, "Salma", "salma@mail.com", "1234"));
-        utilisateurs.add(new Utilisateur(3, "Mayssae", "mayssae@mail.com", "1234"));
-    }
-
     /** Renvoie l'utilisateur qui a cet email, ou null s'il n'existe pas. */
-    public Utilisateur trouverParEmail(String email) {
-        for (Utilisateur u : utilisateurs) {
-            if (u.getEmail().equalsIgnoreCase(email)) {
-                return u;
-            }
+    public Utilisateur trouverParEmail(String email) throws SQLException {
+        String sql = "SELECT id, nom, email, mdp FROM utilisateur WHERE email = ?";
+        try (Connection con = ConnexionBD.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, email);
+            return lireUtilisateur(ps.executeQuery());
         }
-        return null;
     }
 
     /** Renvoie l'utilisateur qui a cet id, ou null s'il n'existe pas. */
-    public Utilisateur trouverParId(int id) {
-        for (Utilisateur u : utilisateurs) {
-            if (u.getId() == id) {
-                return u;
-            }
+    public Utilisateur trouverParId(int id) throws SQLException {
+        String sql = "SELECT id, nom, email, mdp FROM utilisateur WHERE id = ?";
+        try (Connection con = ConnexionBD.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, id);
+            return lireUtilisateur(ps.executeQuery());
         }
-        return null;
+    }
+
+    /** Transforme la ligne trouvée en Utilisateur. Renvoie null s'il n'y a pas de ligne. */
+    private Utilisateur lireUtilisateur(ResultSet rs) throws SQLException {
+        if (!rs.next()) {
+            return null;
+        }
+        return new Utilisateur(rs.getInt("id"), rs.getString("nom"), rs.getString("email"), rs.getString("mdp"));
     }
 }

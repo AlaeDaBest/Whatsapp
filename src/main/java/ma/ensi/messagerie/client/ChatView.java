@@ -1,5 +1,7 @@
 package ma.ensi.messagerie.client;
 
+import ma.ensi.messagerie.common.Protocol;
+
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
@@ -174,7 +176,11 @@ public class ChatView extends BorderPane implements EcouteurClient {
 
     @Override
     public void erreur(String raison) {
-        erreur.setText(raison);
+        if (raison.equals(Protocol.ERREUR_SERVEUR)) {
+            erreur.setText("Le serveur a un problème : votre dernière action n'a pas été enregistrée.");
+        } else {
+            erreur.setText(raison);
+        }
     }
 
     @Override

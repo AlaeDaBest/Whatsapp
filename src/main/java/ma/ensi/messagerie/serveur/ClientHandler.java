@@ -6,6 +6,7 @@ import ma.ensi.messagerie.dao.UtilisateurDAO;
 import ma.ensi.messagerie.model.Conversation;
 import ma.ensi.messagerie.model.Message;
 import ma.ensi.messagerie.model.Utilisateur;
+import org.mindrot.jbcrypt.BCrypt;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -14,6 +15,7 @@ import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.sql.SQLException;
 
 /**
  * Thread qui s'occupe d'un seul client : il lit ses messages et lui répond.
@@ -81,11 +83,15 @@ public class ClientHandler extends Thread {
         } catch (NumberFormatException e) {
             // levée par packet.getInt()
             envoyerErreur(packet, Protocol.FORMAT_INVALIDE, "L'identifiant doit être un nombre");
+        } catch (SQLException e) {
+            // levée par les DAO : le détail reste dans la console du serveur
+            System.out.println("Erreur MySQL : " + e.getMessage());
+            envoyerErreur(packet, Protocol.ERREUR_SERVEUR, "Problème avec la base de données");
         }
     }
 
     /** LOGIN|email|motDePasse  ->  LOGIN_OK|id|nom  ou  LOGIN_FAIL|raison */
-    private void login(Packet packet) {
+    private void login(Packet packet) throws SQLException {
         if (packet.getNbParams() != 2) {
             envoyerErreur(packet, Protocol.FORMAT_INVALIDE, "LOGIN attend un email et un mot de passe");
             return;
@@ -99,7 +105,8 @@ public class ClientHandler extends Thread {
         String mdp = packet.get(1);
         Utilisateur u = utilisateurDAO.trouverParEmail(email);
 
-        if (u == null || !u.getMdp().equals(mdp)) {
+        // u.getMdp() est haché : checkpw() vérifie si mdp correspond à ce hachage
+        if (u == null || !BCrypt.checkpw(mdp, u.getMdp())) {
             envoyer(new Packet(Protocol.LOGIN_FAIL, Protocol.IDENTIFIANTS_INCORRECTS));
         } else if (!serveur.connecter(u, this)) {
             envoyer(new Packet(Protocol.LOGIN_FAIL, Protocol.DEJA_CONNECTE));
@@ -110,7 +117,7 @@ public class ClientHandler extends Thread {
     }
 
     /** CONV_OPEN|idUtilisateur  ->  CONV_OPENED|idConversation|idUtilisateur|nom */
-    private void ouvrirConversation(Packet packet) {
+    private void ouvrirConversation(Packet packet) throws SQLException {
         if (packet.getNbParams() != 1) {
             envoyerErreur(packet, Protocol.FORMAT_INVALIDE, "CONV_OPEN attend un identifiant d'utilisateur");
             return;
@@ -132,7 +139,7 @@ public class ClientHandler extends Thread {
     }
 
     /** MSG_SEND|idConversation|texte  ->  MSG_SENT à l'expéditeur, MSG_RECEIVE aux autres participants */
-    private void envoyerMessage(Packet packet) {
+    private void envoyerMessage(Packet packet) throws SQLException {
         if (packet.getNbParams() != 2) {
             envoyerErreur(packet, Protocol.FORMAT_INVALIDE, "MSG_SEND attend une conversation et un texte");
             return;

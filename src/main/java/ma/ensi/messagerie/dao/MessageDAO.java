@@ -2,21 +2,31 @@ package ma.ensi.messagerie.dao;
 
 import ma.ensi.messagerie.model.Message;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
 
 /**
- * Enregistre les messages.
- * Provisoire : gardés en mémoire, donc perdus à l'arrêt du serveur. MySQL à l'étape 4.
- * synchronized : les threads de tous les clients partagent le même MessageDAO.
+ * Donne accès aux messages de la base.
  */
 public class MessageDAO {
 
-    private List<Message> messages = new ArrayList<>();
-
     /** Enregistre le message et lui donne son id. */
-    public synchronized void enregistrer(Message message) {
-        message.setId(messages.size() + 1);
-        messages.add(message);
+    public void enregistrer(Message message) throws SQLException {
+        String sql = "INSERT INTO message (id_conversation, id_expediteur, contenu, date_envoi) VALUES (?, ?, ?, ?)";
+        try (Connection con = ConnexionBD.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            ps.setInt(1, message.getConversation().getId());
+            ps.setInt(2, message.getExpediteur().getId());
+            ps.setString(3, message.getContenu());
+            ps.setObject(4, message.getDateEnvoi());
+            ps.executeUpdate();
+
+            ResultSet cles = ps.getGeneratedKeys();   // l'id choisi par MySQL (AUTO_INCREMENT)
+            cles.next();
+            message.setId(cles.getInt(1));
+        }
     }
 }
