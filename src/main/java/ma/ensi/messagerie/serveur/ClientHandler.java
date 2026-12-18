@@ -27,6 +27,7 @@ public class ClientHandler extends Thread {
 
     private UtilisateurDAO utilisateurDAO = new UtilisateurDAO();
     private Utilisateur utilisateur;   // null tant que le client n'a pas réussi son LOGIN
+    private boolean actif = true;      // devient false quand le client s'en va
 
     public ClientHandler(Socket socket, Serveur serveur) {
         this.socket = socket;
@@ -41,11 +42,13 @@ public class ClientHandler extends Thread {
             in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
             out = new PrintWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8), true);
 
-            // readLine() renvoie null quand le client ferme la connexion
-            String ligne = in.readLine();
-            while (ligne != null) {
-                traiter(ligne);
-                ligne = in.readLine();
+            while (actif) {
+                String ligne = in.readLine();
+                if (ligne == null) {
+                    actif = false;   // le client a fermé la connexion sans LOGOUT
+                } else {
+                    traiter(ligne);
+                }
             }
         } catch (IOException e) {
             System.out.println("Connexion perdue : " + e.getMessage());
@@ -70,6 +73,8 @@ public class ClientHandler extends Thread {
                 ouvrirConversation(packet);
             } else if (packet.getCommande().equals(Protocol.MSG_SEND)) {
                 envoyerMessage(packet);
+            } else if (packet.getCommande().equals(Protocol.LOGOUT)) {
+                actif = false;   // la boucle de run() s'arrête, puis fermer() prévient les autres
             } else {
                 envoyerErreur(packet, Protocol.COMMANDE_INCONNUE, "Commande inconnue");
             }

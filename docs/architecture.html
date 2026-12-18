@@ -82,7 +82,7 @@ details p{margin:8px 0 4px}
 <main>
 <h1>Comprendre l'application Messagerie</h1>
 <p>Ce document explique comment l'application est organisée, ce qui se passe quand un client se connecte, et le rôle de chaque ligne importante du code.</p>
-<p>Il décrit le projet à la fin de l'<strong>étape 2.5</strong> du TODO. Deux étiquettes reviennent partout :
+<p>Il décrit le projet à la fin de la <strong>phase 2</strong> du TODO. Deux étiquettes reviennent partout :
 <span class="tag fait">Fait</span> le code existe, <span class="tag prevu">Prévu</span> ce sera ajouté plus tard.</p>
 
 <h2 id="bref">1. L'idée générale</h2>
@@ -213,16 +213,19 @@ out = new PrintWriter(new OutputStreamWriter(socket.getOutputStream(), StandardC
 <ul><li><code>InputStreamReader</code> et <code>OutputStreamWriter</code> convertissent entre octets et caractères, en UTF-8 pour garder les accents.</li>
 <li><code>BufferedReader</code> ajoute <code>readLine()</code>, pour lire une ligne entière.</li>
 <li><code>PrintWriter</code> ajoute <code>println()</code>. Le <code>true</code> final envoie la ligne immédiatement, sans la garder en mémoire.</li></ul></div></div>
-<div class="bloc"><pre><code class="java">String ligne = in.readLine();
-while (ligne != null) {
-    traiter(ligne);
-    ligne = in.readLine();
-}</code></pre><p>On lit une ligne, on la traite, on attend la suivante. <code>readLine()</code> <strong>bloque</strong> tant que rien n'arrive, et renvoie <code>null</code> quand le client ferme la connexion : la boucle s'arrête.</p></div>
+<div class="bloc"><pre><code class="java">while (actif) {
+    String ligne = in.readLine();
+    if (ligne == null) {
+        actif = false;
+    } else {
+        traiter(ligne);
+    }
+}</code></pre><p>On lit une ligne, on la traite, on attend la suivante. <code>readLine()</code> <strong>bloque</strong> tant que rien n'arrive. L'attribut <code>actif</code> passe à <code>false</code> dans deux cas : le client ferme la connexion (<code>readLine()</code> renvoie <code>null</code>), ou il envoie <code>LOGOUT</code>.</p></div>
 <div class="bloc"><pre><code class="java">} catch (IOException e) {
     System.out.println("Connexion perdue : " ...);
 } finally {
     fermer();
-}</code></pre><p>Deux façons de partir : proprement (<code>null</code>) ou brutalement (exception). Dans les deux cas, <code>finally</code> s'exécute : l'utilisateur est retiré des connectés et le socket est fermé. Les autres clients ne sont pas touchés.</p></div>
+}</code></pre><p>Trois façons de partir : <code>LOGOUT</code>, fermeture de la connexion (<code>null</code>) ou coupure brutale (exception). Dans les trois cas, <code>finally</code> s'exécute : l'utilisateur est retiré des connectés et le socket est fermé. Les autres clients ne sont pas touchés.</p></div>
 <div class="bloc"><pre><code class="java">private void traiter(String ligne) {
     Packet packet = Packet.parse(ligne);
     if (packet.getCommande().equals(Protocol.LOGIN)) {
@@ -346,7 +349,7 @@ $r = New-Object IO.StreamReader($c.GetStream())
 $w.WriteLine("LOGIN|alae@mail.com|1234")
 $r.ReadLine()</code></pre>
 <p style="margin-top:12px"><strong>N'oubliez pas la ligne <code>AutoFlush</code></strong> : sans elle, la commande reste en mémoire dans PowerShell, le serveur ne reçoit rien et <code>ReadLine()</code> attend sans fin.</p>
-<p style="margin-top:12px">PowerShell affiche <code>LOGIN_OK|1|Alae</code>. Les autres comptes de test sont <code>salma@mail.com</code> et <code>mayssae@mail.com</code>, avec le même mot de passe. Pour se déconnecter : <code>$c.Close()</code>.</p>
+<p style="margin-top:12px">PowerShell affiche <code>LOGIN_OK|1|Alae</code>. Les autres comptes de test sont <code>salma@mail.com</code> et <code>mayssae@mail.com</code>, avec le même mot de passe. Pour se déconnecter : <code>$w.WriteLine("LOGOUT")</code>, ou <code>$c.Close()</code> pour couper sans prévenir.</p>
 <p>À essayer aussi, dans une <strong>deuxième</strong> fenêtre PowerShell, sans fermer la première. Lisez une réponse avec <code>$r.ReadLine()</code> après chaque envoi :</p>
 <div class="scroll"><table><thead><tr><th>Ligne envoyée</th><th>Réponse</th></tr></thead><tbody>
 <tr><td><code>Salut</code></td><td><code>ERROR|Salut|NON_CONNECTE|Connectez-vous d'abord</code></td></tr>
@@ -366,6 +369,7 @@ $r.ReadLine()</code></pre>
 <details><summary>Pourquoi un thread par client ?</summary><p>Parce que <code>readLine()</code> bloque. Avec un seul thread, attendre le message d'un client empêcherait de servir les autres et d'en accepter de nouveaux.</p></details>
 <details><summary>Quelle est la différence entre Socket et ServerSocket ?</summary><p><code>ServerSocket</code> attend les connexions. <code>Socket</code> sert à échanger des données avec un client précis ; c'est <code>accept()</code> qui le fournit.</p></details>
 <details><summary>Pourquoi start() et pas run() ?</summary><p><code>start()</code> crée un nouveau thread qui exécute <code>run()</code>. Appeler <code>run()</code> directement l'exécuterait dans le thread du serveur, qui resterait bloqué.</p></details>
+<details><summary>Quelle est la différence entre LOGOUT et fermer la fenêtre ?</summary><p>Avec <code>LOGOUT</code>, le client annonce son départ. Sinon, le serveur le découvre quand la connexion se ferme. Le résultat est le même : tout passe par <code>fermer()</code>, qui libère le compte et prévient les autres.</p></details>
 <details><summary>Que se passe-t-il si un client ferme brutalement ?</summary><p>En général, <code>readLine()</code> lève une <code>IOException</code> dans le thread de ce client. Elle est attrapée, <code>finally</code> ferme le socket, et les autres threads continuent.</p></details>
 <details><summary>Pourquoi envoyer() est-elle synchronized ?</summary><p>Plusieurs threads pourront écrire au même client : le sien, et celui d'un autre client qui lui transmet un message. Le verrou fait passer les envois un par un.</p></details>
 <details><summary>Que se passe-t-il si deux clients se connectent au même compte en même temps ?</summary><p>Un seul réussit. <code>connecter()</code> est <code>synchronized</code> : la vérification et l'ajout se font d'un seul bloc, donc le deuxième thread trouve le compte déjà présent et reçoit <code>DEJA_CONNECTE</code>.</p></details>
@@ -402,7 +406,7 @@ const etapes = [
   ['Tout le monde attend', 'Le thread d\'Alae attend un message, le thread main attend un client. Ils se bloquent chacun de leur côté, sans se gêner.', accept, lire, A],
   ['Salma se connecte', 'Même scénario : un deuxième ClientHandler démarre. Alae est toujours connecté et n\'a rien remarqué.', accept, lire, [T, 'run()']],
   ['Alae s\'identifie', 'readLine() renvoie la ligne LOGIN|alae@mail.com|1234 dans le thread d\'Alae. Il vérifie le mot de passe et répond LOGIN_OK|1|Alae. Les autres threads ne bougent pas.', accept, [T, 'login(packet)'], lire],
-  ['Alae quitte l\'application', 'readLine() renvoie null : la boucle se termine, puis finally appelle fermer().', accept, [T, 'fermer()'], lire],
+  ['Alae se déconnecte', 'readLine() renvoie LOGOUT : actif passe à false, la boucle se termine, puis finally appelle fermer().', accept, [T, 'fermer()'], lire],
   ['Le thread d\'Alae est terminé', 'Quand run() se termine, le thread s\'arrête. Salma reste en ligne et le serveur peut accueillir d\'autres clients.', accept, F, lire]
 ];
 const noms = ['Thread main (Serveur)', 'ClientHandler d\'Alae', 'ClientHandler de Salma'];
@@ -444,7 +448,7 @@ function sequence(id, titre, P, S) {
 }
 sequence('seq1', 'Séquence : un client se connecte, envoie LOGIN, reçoit LOGIN_OK et part',
   ['Client', ':Serveur', ':ClientHandler'],
-  [[0, 1, 'connexion au port 5000'], [1, 2, 'new ClientHandler(socket, this), start()'], [0, 2, 'LOGIN|alae@mail.com|1234'], [2, 2, 'login()'], [2, 0, 'LOGIN_OK|1|Alae', 1], [0, 2, 'fermeture de la connexion'], [2, 2, 'fermer()']]);
+  [[0, 1, 'connexion au port 5000'], [1, 2, 'new ClientHandler(socket, this), start()'], [0, 2, 'LOGIN|alae@mail.com|1234'], [2, 2, 'login()'], [2, 0, 'LOGIN_OK|1|Alae', 1], [0, 2, 'LOGOUT'], [2, 2, 'fermer()']]);
 sequence('seq3', 'Séquence : Salma se connecte alors qu\'Alae est déjà en ligne',
   ['Client Alae', ':Serveur', ':ClientHandler (Salma)', 'Client Salma'],
   [[3, 2, 'LOGIN|salma@mail…|1234'], [2, 1, 'connecter(salma, this)'], [1, 3, 'LOGIN_OK|2|Salma', 1], [1, 3, 'USER_ONLINE|1|Alae', 1], [1, 0, 'USER_ONLINE|2|Salma', 1]]);

@@ -11,7 +11,7 @@
 |---|---|
 | 0. Mise en place | DONE |
 | 1. Conception (UML + protocole) | IN PROGRESS |
-| 2. Socle réseau (console) | IN PROGRESS |
+| 2. Socle réseau (console) | DONE |
 | 3. Interface JavaFX | TODO |
 | 4. Base de données | TODO |
 | 5. Appels audio / vidéo 1-1 → **Livrable V1** | TODO |
@@ -58,8 +58,8 @@
 | 2.3 | Connexion d'un utilisateur (`LOGIN`) | DONE |
 | 2.4 | Liste des utilisateurs connectés + mise à jour quand quelqu'un arrive / part | DONE |
 | 2.5 | Envoi / réception d'un message texte en temps réel | DONE |
-| 2.6 | Gestion de la déconnexion (propre et brutale) | TODO |
-| 2.7 | Test avec 2 clients en console | TODO |
+| 2.6 | Gestion de la déconnexion (propre et brutale) | DONE |
+| 2.7 | Test avec 2 clients en console | DONE |
 
 ## 3. Interface JavaFX
 
