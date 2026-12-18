@@ -1,9 +1,19 @@
+/* Pour changer les couleurs de l'application, il suffit de modifier ces valeurs. */
 .root {
+    -principale: #c2185b;
+    -principale-foncee: #9c134a;
+    -fond-contacts: #fdf2f6;
+    -survol: #f9dde8;
+    -bulle-envoyee: #fbd5e3;
+    -bulle-recue: #f0eef0;
+    -texte: #241a1f;
+    -texte-discret: #66545c;
+
     -fx-font-family: "Segoe UI";
     -fx-font-size: 14px;
     -fx-background-color: white;
-    -fx-accent: #0b6b4b;
-    -fx-focus-color: #0b6b4b;
+    -fx-accent: -principale;
+    -fx-focus-color: -principale;
     -fx-faint-focus-color: transparent;
 }
 
@@ -28,14 +38,14 @@
 
 .bouton-principal {
     -fx-padding: 10px 16px;
-    -fx-background-color: #0b6b4b;
+    -fx-background-color: -principale;
     -fx-text-fill: white;
     -fx-font-weight: bold;
     -fx-cursor: hand;
 }
 
 .bouton-principal:hover, .bouton-principal:focused {
-    -fx-background-color: #084f38;
+    -fx-background-color: -principale-foncee;
 }
 
 .erreur {
@@ -50,7 +60,7 @@
     -fx-pref-width: 270px;
     -fx-padding: 16px;
     -fx-spacing: 12px;
-    -fx-background-color: #f3f6f4;
+    -fx-background-color: -fond-contacts;
 }
 
 .panneau-contacts .list-view {
@@ -61,15 +71,15 @@
 .panneau-contacts .list-cell {
     -fx-padding: 12px 10px;
     -fx-background-color: transparent;
-    -fx-text-fill: #14201b;
+    -fx-text-fill: -texte;
 }
 
 .panneau-contacts .list-cell:filled:hover {
-    -fx-background-color: #e3ebe6;
+    -fx-background-color: -survol;
 }
 
 .panneau-contacts .list-cell:filled:selected {
-    -fx-background-color: #0b6b4b;
+    -fx-background-color: -principale;
     -fx-text-fill: white;
 }
 
@@ -91,6 +101,30 @@
 .messages {
     -fx-spacing: 8px;
     -fx-padding: 4px 12px 4px 0;
+}
+
+.bulle {
+    -fx-padding: 8px 12px;
+    -fx-spacing: 2px;
+    -fx-background-radius: 10px;
+}
+
+.bulle-envoyee {
+    -fx-background-color: -bulle-envoyee;
+    -fx-alignment: top-right;
+}
+
+.bulle-recue {
+    -fx-background-color: -bulle-recue;
+}
+
+.texte-message {
+    -fx-text-fill: -texte;
+}
+
+.heure {
+    -fx-font-size: 11px;
+    -fx-text-fill: -texte-discret;
 }
 
 .saisie {

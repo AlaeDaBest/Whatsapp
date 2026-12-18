@@ -11,14 +11,11 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 
 /**
  * Fenêtre principale : la liste des contacts à gauche, la conversation à droite.
  */
 public class ChatView extends BorderPane implements EcouteurClient {
-
-    private static final DateTimeFormatter HEURE = DateTimeFormatter.ofPattern("HH:mm");
 
     private ClientApp app;
     private ClientReseau reseau;
@@ -108,15 +105,13 @@ public class ChatView extends BorderPane implements EcouteurClient {
             return;
         }
         reseau.envoyerMessage(contactChoisi.getIdConversation(), texte);
-        ajouterMessage(contactChoisi, monNom, texte, LocalDateTime.now());
+        ajouterMessage(contactChoisi, texte, LocalDateTime.now(), true);
         champTexte.clear();
         erreur.setText("");
     }
 
-    private void ajouterMessage(Contact contact, String auteur, String texte, LocalDateTime date) {
-        Label message = new Label(date.format(HEURE) + "  " + auteur + " : " + texte);
-        message.setWrapText(true);
-        contact.getMessages().getChildren().add(message);
+    private void ajouterMessage(Contact contact, String texte, LocalDateTime date, boolean envoye) {
+        contact.getMessages().getChildren().add(new BulleMessage(texte, date, envoye));
     }
 
     /** Redessine la liste et le titre après un changement. */
@@ -170,7 +165,7 @@ public class ChatView extends BorderPane implements EcouteurClient {
                             String texte, LocalDateTime date) {
         Contact contact = trouverContact(idExpediteur, nomExpediteur);
         contact.setIdConversation(idConversation);
-        ajouterMessage(contact, nomExpediteur, texte, date);
+        ajouterMessage(contact, texte, date, false);
         if (contact != contactChoisi) {
             contact.setNonLus(contact.getNonLus() + 1);
         }

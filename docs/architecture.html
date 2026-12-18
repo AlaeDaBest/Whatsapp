@@ -82,7 +82,7 @@ details p{margin:8px 0 4px}
 <main>
 <h1>Comprendre l'application Messagerie</h1>
 <p>Ce document explique comment l'application est organisée, ce qui se passe quand un client se connecte, et le rôle de chaque ligne importante du code.</p>
-<p>Il décrit le projet à la fin de l'<strong>étape 3.3</strong> du TODO. Deux étiquettes reviennent partout :
+<p>Il décrit le projet à la fin de la <strong>phase 3</strong> du TODO. Deux étiquettes reviennent partout :
 <span class="tag fait">Fait</span> le code existe, <span class="tag prevu">Prévu</span> ce sera ajouté plus tard.</p>
 
 <h2 id="bref">1. L'idée générale</h2>
@@ -132,12 +132,13 @@ details p{margin:8px 0 4px}
 <tr><td rowspan="3"><code>dao</code></td><td><code>UtilisateurDAO</code></td><td>Cherche un utilisateur par son email. Aujourd'hui : 3 utilisateurs de test écrits dans le code ; MySQL en phase 4.</td><td><span class="tag fait">Version de test</span></td></tr>
 <tr><td><code>ConversationDAO</code>, <code>MessageDAO</code></td><td>Gardent les conversations et les messages. Aujourd'hui en mémoire, donc perdus à l'arrêt du serveur ; MySQL en phase 4.</td><td><span class="tag fait">Version de test</span></td></tr>
 <tr><td><code>ConnexionBD</code></td><td>Ouvre une connexion à MySQL avec les paramètres de <code>db.properties</code>.</td><td><span class="tag fait">Fait</span></td></tr>
-<tr><td rowspan="7"><code>client</code></td><td><code>Launcher</code></td><td>Point d'entrée du <code>.jar</code> : lance <code>ClientApp</code>.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td rowspan="8"><code>client</code></td><td><code>Launcher</code></td><td>Point d'entrée du <code>.jar</code> : lance <code>ClientApp</code>.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>ClientReseau</code></td><td>Envoie les commandes au serveur et lit les réponses dans un thread.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>EcouteurClient</code></td><td>Interface : ce que <code>ClientReseau</code> annonce aux écrans.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>ClientApp</code></td><td>La fenêtre JavaFX. Passe d'un écran à l'autre.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>LoginView</code></td><td>Écran de connexion : email, mot de passe, messages d'erreur.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>ChatView</code></td><td>Fenêtre principale : liste des contacts et conversation.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td><code>BulleMessage</code></td><td>Un message affiché : à droite s'il est envoyé, à gauche s'il est reçu.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>Contact</code></td><td>Une personne de la liste : en ligne ou non, messages non lus, et sa zone de messages.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td rowspan="2"><code>common</code></td><td><code>Protocol</code></td><td>Les noms des commandes et les ports, partagés par le client et le serveur.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>Packet</code></td><td>Transforme une ligne de texte en objet, et inversement.</td><td><span class="tag fait">Fait</span></td></tr>
@@ -340,17 +341,25 @@ public void erreur(String raison) { ... }</code></pre><p>La suite arrive par les
     ...
     reseau.envoyerMessage(
             contactChoisi.getIdConversation(), texte);
-    ajouterMessage(contactChoisi, monNom, texte, ...);
+    ajouterMessage(contactChoisi, texte, ..., true);
     champTexte.clear();
 }</code></pre><p>Le message part au serveur et s'affiche tout de suite chez l'expéditeur. Le serveur ne le renvoie pas à celui qui l'a écrit, seulement aux autres.</p></div>
 <div class="bloc"><pre><code class="java">public void messageRecu(...) {
     Contact contact = trouverContact(...);
-    ajouterMessage(contact, nomExpediteur, texte, date);
+    ajouterMessage(contact, texte, date, false);
     if (contact != contactChoisi) {
         contact.setNonLus(contact.getNonLus() + 1);
     }
     actualiser();
 }</code></pre><p>Un message arrive : on l'ajoute à la zone de son expéditeur, même si une autre conversation est affichée. Dans ce cas, on compte un message non lu.</p></div>
+<div class="bloc"><pre><code class="java">public class BulleMessage extends HBox {
+    ...
+    if (envoye) {
+        setAlignment(Pos.CENTER_RIGHT);
+    } else {
+        setAlignment(Pos.CENTER_LEFT);
+    }
+}</code></pre><p>Chaque message est une ligne (<code>HBox</code>) qui contient une bulle. Le paramètre <code>envoye</code> décide du côté et de la couleur. Les couleurs sont dans <code>style.css</code>.</p></div>
 
 <h2 id="notions">6. Les notions</h2>
 <h3>Adresse IP et port</h3>

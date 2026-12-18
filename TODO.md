@@ -12,7 +12,7 @@
 | 0. Mise en place | DONE |
 | 1. Conception (UML + protocole) | IN PROGRESS |
 | 2. Socle réseau (console) | DONE |
-| 3. Interface JavaFX | IN PROGRESS |
+| 3. Interface JavaFX | DONE |
 | 4. Base de données | TODO |
 | 5. Appels audio / vidéo 1-1 → **Livrable V1** | TODO |
 | 6. Groupes | TODO |
@@ -68,8 +68,8 @@
 | 3.1 | `ClientReseau` + thread d'écoute + interface `EcouteurClient` (Observer) | DONE |
 | 3.2 | Écran de connexion (l'inscription est en 4.7) | DONE |
 | 3.3 | Fenêtre principale : liste des connectés + zone de chat | DONE |
-| 3.4 | Bulles de messages (envoyé à droite, reçu à gauche) | TODO |
-| 3.5 | Toutes les mises à jour de l'UI via `Platform.runLater()` | TODO |
+| 3.4 | Bulles de messages (envoyé à droite, reçu à gauche) | DONE |
+| 3.5 | Toutes les mises à jour de l'UI via `Platform.runLater()` | DONE |
 
 ## 4. Base de données
 
