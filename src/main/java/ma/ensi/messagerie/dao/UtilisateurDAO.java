@@ -16,14 +16,24 @@ public class UtilisateurDAO {
 
     public UtilisateurDAO() {
         utilisateurs.add(new Utilisateur(1, "Alae", "alae@mail.com", "1234"));
-        utilisateurs.add(new Utilisateur(2, "Badr", "badr@mail.com", "1234"));
-        utilisateurs.add(new Utilisateur(3, "Chaima", "chaima@mail.com", "1234"));
+        utilisateurs.add(new Utilisateur(2, "Salma", "salma@mail.com", "1234"));
+        utilisateurs.add(new Utilisateur(3, "Mayssae", "mayssae@mail.com", "1234"));
     }
 
     /** Renvoie l'utilisateur qui a cet email, ou null s'il n'existe pas. */
     public Utilisateur trouverParEmail(String email) {
         for (Utilisateur u : utilisateurs) {
             if (u.getEmail().equalsIgnoreCase(email)) {
+                return u;
+            }
+        }
+        return null;
+    }
+
+    /** Renvoie l'utilisateur qui a cet id, ou null s'il n'existe pas. */
+    public Utilisateur trouverParId(int id) {
+        for (Utilisateur u : utilisateurs) {
+            if (u.getId() == id) {
                 return u;
             }
         }

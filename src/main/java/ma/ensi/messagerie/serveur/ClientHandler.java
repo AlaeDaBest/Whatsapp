@@ -3,6 +3,8 @@ package ma.ensi.messagerie.serveur;
 import ma.ensi.messagerie.common.Packet;
 import ma.ensi.messagerie.common.Protocol;
 import ma.ensi.messagerie.dao.UtilisateurDAO;
+import ma.ensi.messagerie.model.Conversation;
+import ma.ensi.messagerie.model.Message;
 import ma.ensi.messagerie.model.Utilisateur;
 
 import java.io.BufferedReader;
@@ -59,12 +61,21 @@ public class ClientHandler extends Thread {
         // on n'affiche que le nom de la commande : LOGIN contient un mot de passe
         System.out.println("Reçu de " + socket.getRemoteSocketAddress() + " : " + packet.getCommande());
 
-        if (packet.getCommande().equals(Protocol.LOGIN)) {
-            login(packet);
-        } else if (utilisateur == null) {
-            envoyerErreur(packet, Protocol.NON_CONNECTE, "Connectez-vous d'abord");
-        } else {
-            envoyerErreur(packet, Protocol.COMMANDE_INCONNUE, "Commande inconnue");
+        try {
+            if (packet.getCommande().equals(Protocol.LOGIN)) {
+                login(packet);
+            } else if (utilisateur == null) {
+                envoyerErreur(packet, Protocol.NON_CONNECTE, "Connectez-vous d'abord");
+            } else if (packet.getCommande().equals(Protocol.CONV_OPEN)) {
+                ouvrirConversation(packet);
+            } else if (packet.getCommande().equals(Protocol.MSG_SEND)) {
+                envoyerMessage(packet);
+            } else {
+                envoyerErreur(packet, Protocol.COMMANDE_INCONNUE, "Commande inconnue");
+            }
+        } catch (NumberFormatException e) {
+            // levée par packet.getInt()
+            envoyerErreur(packet, Protocol.FORMAT_INVALIDE, "L'identifiant doit être un nombre");
         }
     }
 
@@ -90,6 +101,67 @@ public class ClientHandler extends Thread {
         } else {
             // connecter() a déjà envoyé LOGIN_OK et prévenu les autres
             System.out.println(u.getNom() + " est en ligne");
+        }
+    }
+
+    /** CONV_OPEN|idUtilisateur  ->  CONV_OPENED|idConversation|idUtilisateur|nom */
+    private void ouvrirConversation(Packet packet) {
+        if (packet.getNbParams() != 1) {
+            envoyerErreur(packet, Protocol.FORMAT_INVALIDE, "CONV_OPEN attend un identifiant d'utilisateur");
+            return;
+        }
+
+        Utilisateur autre = utilisateurDAO.trouverParId(packet.getInt(0));
+        if (autre == null) {
+            envoyerErreur(packet, Protocol.INTROUVABLE, "Utilisateur introuvable");
+            return;
+        }
+        if (autre.getId() == utilisateur.getId()) {
+            envoyerErreur(packet, Protocol.FORMAT_INVALIDE, "Impossible d'ouvrir une conversation avec soi-même");
+            return;
+        }
+
+        Conversation conversation = serveur.getConversationDAO().ouvrirPrivee(utilisateur, autre);
+        envoyer(new Packet(Protocol.CONV_OPENED, String.valueOf(conversation.getId()),
+                String.valueOf(autre.getId()), autre.getNom()));
+    }
+
+    /** MSG_SEND|idConversation|texte  ->  MSG_SENT à l'expéditeur, MSG_RECEIVE aux autres participants */
+    private void envoyerMessage(Packet packet) {
+        if (packet.getNbParams() != 2) {
+            envoyerErreur(packet, Protocol.FORMAT_INVALIDE, "MSG_SEND attend une conversation et un texte");
+            return;
+        }
+
+        // 1. vérifier la conversation
+        Conversation conversation = serveur.getConversationDAO().trouverParId(packet.getInt(0));
+        if (conversation == null) {
+            envoyerErreur(packet, Protocol.INTROUVABLE, "Conversation introuvable");
+            return;
+        }
+        if (!conversation.estParticipant(utilisateur)) {
+            envoyerErreur(packet, Protocol.PAS_PARTICIPANT, "Vous ne faites pas partie de cette conversation");
+            return;
+        }
+
+        // 2. enregistrer le message
+        Message message = new Message(conversation, utilisateur, packet.get(1));
+        serveur.getMessageDAO().enregistrer(message);
+
+        String idMessage = String.valueOf(message.getId());
+        String idConversation = String.valueOf(conversation.getId());
+        String date = message.getDateEnvoi().format(Protocol.FORMAT_DATE);
+
+        // 3. confirmer à l'expéditeur
+        envoyer(new Packet(Protocol.MSG_SENT, idMessage, idConversation, date));
+
+        // 4. transmettre aux autres participants connectés
+        for (Utilisateur participant : conversation.getParticipants()) {
+            ClientHandler client = serveur.trouverClient(participant.getId());
+            if (client != null && participant.getId() != utilisateur.getId()) {
+                client.envoyer(new Packet(Protocol.MSG_RECEIVE, idMessage, idConversation,
+                        String.valueOf(utilisateur.getId()), utilisateur.getNom(), message.getContenu(), date));
+            }
         }
     }
 

@@ -2,6 +2,8 @@ package ma.ensi.messagerie.serveur;
 
 import ma.ensi.messagerie.common.Packet;
 import ma.ensi.messagerie.common.Protocol;
+import ma.ensi.messagerie.dao.ConversationDAO;
+import ma.ensi.messagerie.dao.MessageDAO;
 import ma.ensi.messagerie.model.Utilisateur;
 
 import java.io.IOException;
@@ -19,6 +21,10 @@ public class Serveur {
 
     // les utilisateurs connectés : id de l'utilisateur -> son ClientHandler
     private Map<Integer, ClientHandler> connectes = new HashMap<>();
+
+    // partagés par tous les ClientHandler
+    private ConversationDAO conversationDAO = new ConversationDAO();
+    private MessageDAO messageDAO = new MessageDAO();
 
     public Serveur(int port) {
         this.port = port;
@@ -69,6 +75,19 @@ public class Serveur {
         for (ClientHandler autre : connectes.values()) {
             autre.envoyer(new Packet(Protocol.USER_OFFLINE, String.valueOf(utilisateur.getId())));
         }
+    }
+
+    /** Renvoie le ClientHandler d'un utilisateur, ou null s'il est hors ligne. */
+    public synchronized ClientHandler trouverClient(int idUtilisateur) {
+        return connectes.get(idUtilisateur);
+    }
+
+    public ConversationDAO getConversationDAO() {
+        return conversationDAO;
+    }
+
+    public MessageDAO getMessageDAO() {
+        return messageDAO;
     }
 
     /** USER_ONLINE|id|nom */

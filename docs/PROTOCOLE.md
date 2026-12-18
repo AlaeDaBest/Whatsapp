@@ -131,6 +131,7 @@ servent donc pour le chat privé et le chat de groupe.
 | `CONV_OPENED` | S → C | idConversation, idUtilisateur, nom | — |
 
 Le serveur cherche la conversation privée entre les deux utilisateurs et la **crée si elle n'existe pas**.
+Ouvrir une conversation avec soi-même est refusé (`ERROR|CONV_OPEN|FORMAT_INVALIDE`).
 
 ### Liste des conversations
 
@@ -304,7 +305,7 @@ n'utilisent pas `ERROR`.
 
 ## 10. Exemples de dialogues complets
 
-Les lignes `C(A) →` sont envoyées par le client d'Alae, `C(B) →` par celui de Badr, `S →` par le serveur.
+Les lignes `C(A) →` sont envoyées par le client d'Alae, `C(B) →` par celui de Salma, `S →` par le serveur.
 (Noms et identifiants d'exemple.)
 
 ### Connexion
@@ -312,18 +313,18 @@ Les lignes `C(A) →` sont envoyées par le client d'Alae, `C(B) →` par celui 
 ```
 C(A) → LOGIN|alae@mail.com|motdepasse
 S → A  LOGIN_OK|1|Alae
-S → A  USER_ONLINE|2|Badr            (Badr était déjà connecté)
-S → B  USER_ONLINE|1|Alae            (Badr apprend qu'Alae arrive)
+S → A  USER_ONLINE|2|Salma           (Salma était déjà en ligne)
+S → B  USER_ONLINE|1|Alae            (Salma apprend qu'Alae arrive)
 ```
 
 ### Premier message
 
 ```
 C(A) → CONV_OPEN|2
-S → A  CONV_OPENED|5|2|Badr
-C(A) → MSG_SEND|5|Salut Badr !
+S → A  CONV_OPENED|5|2|Salma
+C(A) → MSG_SEND|5|Salut Salma !
 S → A  MSG_SENT|31|5|2026-12-17T22:15:03
-S → B  MSG_RECEIVE|31|5|1|Alae|Salut Badr !|2026-12-17T22:15:03
+S → B  MSG_RECEIVE|31|5|1|Alae|Salut Salma !|2026-12-17T22:15:03
 ```
 
 ### Appel vidéo accepté puis terminé
@@ -353,7 +354,7 @@ S → A  CALL_REFUSED|9|REFUSE
 ### Réunion à 3 (V2)
 
 ```
-C(A) → MEETING_START|20|VIDEO                 (groupe 20 : Alae, Badr, Chaima)
+C(A) → MEETING_START|20|VIDEO                 (groupe 20 : Alae, Salma, Mayssae)
 S → A  MEETING_STARTED|12|20|VIDEO|5001
 S → A  MEETING_PARTICIPANT|12|1|Alae
 S → B  MEETING_INVITE|12|20|Projet Java|1|Alae|VIDEO
@@ -361,10 +362,10 @@ S → C  MEETING_INVITE|12|20|Projet Java|1|Alae|VIDEO
 C(B) → MEETING_JOIN|12
 S → B  MEETING_STARTED|12|20|VIDEO|5001
 S → B  MEETING_PARTICIPANT|12|1|Alae
-S → B  MEETING_PARTICIPANT|12|2|Badr
-S → A  MEETING_PARTICIPANT|12|2|Badr
+S → B  MEETING_PARTICIPANT|12|2|Salma
+S → A  MEETING_PARTICIPANT|12|2|Salma
 C(C) → MEETING_JOIN|12
-       ... même chose pour Chaima ...
+       ... même chose pour Mayssae ...
 C(B) → MEETING_LEAVE|12
 S → A  MEETING_PARTICIPANT_LEFT|12|2
 S → C  MEETING_PARTICIPANT_LEFT|12|2
@@ -395,10 +396,10 @@ public class Protocol {
 Elle transforme une ligne en objet et inversement, et gère l'échappement :
 
 ```java
-Packet p = Packet.parse("MSG_SEND|5|Salut Badr !");
+Packet p = Packet.parse("MSG_SEND|5|Salut Salma !");
 p.getCommande();   // "MSG_SEND"
 p.getInt(0);       // 5
-p.get(1);          // "Salut Badr !"
+p.get(1);          // "Salut Salma !"
 
 String ligne = new Packet(Protocol.MSG_SEND, "5", "prix: 10|20").toLigne();
 // -> "MSG_SEND|5|prix: 10\p20"

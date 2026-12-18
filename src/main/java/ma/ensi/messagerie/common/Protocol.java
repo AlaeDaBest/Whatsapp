@@ -1,5 +1,7 @@
 package ma.ensi.messagerie.common;
 
+import java.time.format.DateTimeFormatter;
+
 /**
  * Les noms des commandes échangées entre le client et le serveur.
  * Le détail de chaque commande (paramètres, réponses) est dans docs/PROTOCOLE.md.
@@ -9,6 +11,9 @@ public class Protocol {
     // Ports
     public static final int PORT_TCP = 5000;
     public static final int PORT_UDP = 5001;
+
+    // Format des dates, exemple : 2026-12-17T22:15:03
+    public static final DateTimeFormatter FORMAT_DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss");
 
     // Comptes et connexion
     public static final String REGISTER = "REGISTER";

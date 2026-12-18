@@ -74,7 +74,7 @@ details p{margin:8px 0 4px}
 <a href="#pas">4. Le flux, pas à pas</a>
 <a href="#code">5. Le code expliqué</a>
 <a href="#notions">6. Les notions</a>
-<a href="#suite">7. La suite : un vrai message</a>
+<a href="#suite">7. Le trajet d'un message</a>
 <a href="#essayer">8. Essayer soi-même</a>
 <a href="#questions">9. Questions du prof</a>
 </nav>
@@ -82,7 +82,7 @@ details p{margin:8px 0 4px}
 <main>
 <h1>Comprendre l'application Messagerie</h1>
 <p>Ce document explique comment l'application est organisée, ce qui se passe quand un client se connecte, et le rôle de chaque ligne importante du code.</p>
-<p>Il décrit le projet à la fin de l'<strong>étape 2.4</strong> du TODO. Deux étiquettes reviennent partout :
+<p>Il décrit le projet à la fin de l'<strong>étape 2.5</strong> du TODO. Deux étiquettes reviennent partout :
 <span class="tag fait">Fait</span> le code existe, <span class="tag prevu">Prévu</span> ce sera ajouté plus tard.</p>
 
 <h2 id="bref">1. L'idée générale</h2>
@@ -106,10 +106,10 @@ details p{margin:8px 0 4px}
 <rect x="350" y="52" width="280" height="62" rx="6"/><rect x="350" y="150" width="280" height="56" rx="6"/><rect x="350" y="226" width="280" height="56" rx="6"/><rect x="350" y="302" width="280" height="56" rx="6"/></g>
 <rect x="350" y="388" width="280" height="56" rx="6" fill="#fff" stroke="#8a5300" stroke-width="2" stroke-dasharray="6 4"/>
 <g font-size="15" font-weight="700"><text x="364" y="78">Serveur</text><text x="364" y="174">ClientHandler 1</text><text x="364" y="250">ClientHandler 2</text><text x="364" y="326">ClientHandler 3</text><text x="364" y="412">Relais audio / vidéo</text></g>
-<g font-size="13.5" fill="#56635d"><text x="364" y="100">thread main : accept() en boucle</text><text x="364" y="194">un thread, pour Alae</text><text x="364" y="270">un thread, pour Badr</text><text x="364" y="346">un thread, pour Chaima</text><text x="364" y="432">UDP, port 5001 (phase 5)</text></g>
+<g font-size="13.5" fill="#56635d"><text x="364" y="100">thread main : accept() en boucle</text><text x="364" y="194">un thread, pour Alae</text><text x="364" y="270">un thread, pour Salma</text><text x="364" y="346">un thread, pour Mayssae</text><text x="364" y="432">UDP, port 5001 (phase 5)</text></g>
 <path d="M490 116V146" stroke="#0b6b4b" stroke-width="2" marker-end="url(#m)"/><text x="502" y="137" font-size="13.5" fill="#0b6b4b">crée et lance</text>
 <g fill="#fff" stroke="#14201b" stroke-width="1.5"><rect x="10" y="150" width="170" height="56" rx="6"/><rect x="10" y="226" width="170" height="56" rx="6"/><rect x="10" y="302" width="170" height="56" rx="6"/></g>
-<g font-size="15" font-weight="700"><text x="26" y="183">Client d'Alae</text><text x="26" y="259">Client de Badr</text><text x="26" y="335">Client de Chaima</text></g>
+<g font-size="15" font-weight="700"><text x="26" y="183">Client d'Alae</text><text x="26" y="259">Client de Salma</text><text x="26" y="335">Client de Mayssae</text></g>
 <g stroke="#0b6b4b" stroke-width="2"><path d="M184 178H346" marker-start="url(#m)" marker-end="url(#m)"/><path d="M184 254H346" marker-start="url(#m)" marker-end="url(#m)"/><path d="M184 330H346" marker-start="url(#m)" marker-end="url(#m)"/></g>
 <g font-size="13.5" fill="#0b6b4b" text-anchor="middle"><text x="256" y="169">socket TCP</text><text x="256" y="245">socket TCP</text><text x="256" y="321">socket TCP</text></g>
 <path d="M760 218v76c0 10 28 18 64 18s64-8 64-18v-76" fill="#fff" stroke="#14201b" stroke-width="1.5"/><ellipse cx="824" cy="218" rx="64" ry="17" fill="#fff" stroke="#14201b" stroke-width="1.5"/>
@@ -129,14 +129,16 @@ details p{margin:8px 0 4px}
 <tr><td rowspan="3"><code>serveur</code></td><td><code>ServeurMain</code></td><td>Contient <code>main</code>. Vérifie MySQL, puis démarre le serveur.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>Serveur</code></td><td>Attend les clients et crée un <code>ClientHandler</code> pour chacun.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>ClientHandler</code></td><td>Communique avec un seul client, dans son propre thread.</td><td><span class="tag fait">Fait</span></td></tr>
-<tr><td rowspan="2"><code>dao</code></td><td><code>UtilisateurDAO</code></td><td>Cherche un utilisateur par son email. Aujourd'hui : 3 utilisateurs de test écrits dans le code ; MySQL en phase 4.</td><td><span class="tag fait">Version de test</span></td></tr>
+<tr><td rowspan="3"><code>dao</code></td><td><code>UtilisateurDAO</code></td><td>Cherche un utilisateur par son email. Aujourd'hui : 3 utilisateurs de test écrits dans le code ; MySQL en phase 4.</td><td><span class="tag fait">Version de test</span></td></tr>
+<tr><td><code>ConversationDAO</code>, <code>MessageDAO</code></td><td>Gardent les conversations et les messages. Aujourd'hui en mémoire, donc perdus à l'arrêt du serveur ; MySQL en phase 4.</td><td><span class="tag fait">Version de test</span></td></tr>
 <tr><td><code>ConnexionBD</code></td><td>Ouvre une connexion à MySQL avec les paramètres de <code>db.properties</code>.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td rowspan="2"><code>client</code></td><td><code>Launcher</code></td><td>Point d'entrée du <code>.jar</code> : lance <code>ClientApp</code>.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>ClientApp</code></td><td>Fenêtre JavaFX. Aujourd'hui une simple fenêtre de test.</td><td><span class="tag prevu">À compléter</span></td></tr>
 <tr><td rowspan="2"><code>common</code></td><td><code>Protocol</code></td><td>Les noms des commandes et les ports, partagés par le client et le serveur.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>Packet</code></td><td>Transforme une ligne de texte en objet, et inversement.</td><td><span class="tag fait">Fait</span></td></tr>
-<tr><td rowspan="2"><code>model</code></td><td><code>Utilisateur</code></td><td>Un utilisateur : id, nom, email, mot de passe.</td><td><span class="tag fait">Fait</span></td></tr>
-<tr><td><code>Message</code>, <code>Conversation</code>…</td><td>Les autres classes du diagramme de classes.</td><td><span class="tag prevu">Prévu</span></td></tr>
+<tr><td rowspan="3"><code>model</code></td><td><code>Utilisateur</code></td><td>Un utilisateur : id, nom, email, mot de passe.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td><code>Conversation</code>, <code>Message</code></td><td>Une conversation et ses participants ; un message, son expéditeur et sa date.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td><code>Groupe</code>, <code>Appel</code>…</td><td>Les autres classes du diagramme de classes.</td><td><span class="tag prevu">Prévu</span></td></tr>
 <tr><td><code>media</code></td><td>à définir</td><td>Micro, webcam et envoi UDP pour les appels.</td><td><span class="tag prevu">Phase 5</span></td></tr>
 </tbody></table></div>
 <p>Au démarrage, les classes s'appellent dans cet ordre :</p>
@@ -151,9 +153,9 @@ details p{margin:8px 0 4px}
 </div>
 <p>Un échange complet entre un client et le serveur, avec le code actuel :</p>
 <div class="scroll" id="seq1"></div>
-<p>Et quand Badr arrive alors qu'Alae est déjà en ligne, les deux sont prévenus :</p>
+<p>Et quand Salma arrive alors qu'Alae est déjà en ligne, les deux sont prévenus :</p>
 <div class="scroll" id="seq3"></div>
-<p>Le serveur écrit à chacun en appelant <code>envoyer()</code> sur son <code>ClientHandler</code>. Alae reçoit donc une ligne <strong>sans avoir rien demandé</strong>. Au départ de Badr, Alae recevra de la même façon <code>USER_OFFLINE|2</code>.</p>
+<p>Le serveur écrit à chacun en appelant <code>envoyer()</code> sur son <code>ClientHandler</code>. Alae reçoit donc une ligne <strong>sans avoir rien demandé</strong>. Au départ de Salma, Alae recevra de la même façon <code>USER_OFFLINE|2</code>.</p>
 
 <h2 id="code">5. Le code expliqué</h2>
 <h3>ServeurMain : le point d'entrée</h3>
@@ -227,10 +229,12 @@ while (ligne != null) {
         login(packet);
     } else if (utilisateur == null) {
         envoyerErreur(packet, Protocol.NON_CONNECTE, ...);
+    } else if (packet.getCommande().equals(Protocol.MSG_SEND)) {
+        envoyerMessage(packet);
     } else {
         envoyerErreur(packet, Protocol.COMMANDE_INCONNUE, ...);
     }
-}</code></pre><p>La ligne devient un <code>Packet</code>, puis on choisit quoi faire selon la commande. L'attribut <code>utilisateur</code> vaut <code>null</code> tant que le client n'est pas identifié : il ne peut alors rien faire d'autre que <code>LOGIN</code>. Les prochaines commandes seront ajoutées ici.</p></div>
+}</code></pre><p>La ligne devient un <code>Packet</code>, puis on choisit quoi faire selon la commande. L'attribut <code>utilisateur</code> vaut <code>null</code> tant que le client n'est pas identifié : il ne peut alors rien faire d'autre que <code>LOGIN</code>. Chaque nouvelle commande ajoute un <code>else if</code> ici (<code>CONV_OPEN</code> fonctionne de la même façon).</p></div>
 <div class="bloc"><pre><code class="java">Utilisateur u = utilisateurDAO.trouverParEmail(email);
 
 if (u == null || !u.getMdp().equals(mdp)) {
@@ -240,9 +244,26 @@ if (u == null || !u.getMdp().equals(mdp)) {
 } else {
     // réussi : connecter() a envoyé LOGIN_OK
 }</code></pre><p>Le cœur de <code>login()</code> : chercher l'utilisateur, vérifier le mot de passe, puis l'ajouter aux connectés. Email inconnu et mauvais mot de passe donnent la <strong>même réponse</strong>, pour ne pas révéler quels comptes existent.</p></div>
+<div class="bloc"><pre><code class="java">// 1. vérifier : la conversation existe, j'en fais partie
+// 2. enregistrer
+Message message = new Message(conversation,
+        utilisateur, packet.get(1));
+serveur.getMessageDAO().enregistrer(message);
+
+// 3. confirmer à l'expéditeur
+envoyer(...);   // MSG_SENT
+
+// 4. transmettre aux autres participants connectés
+for (Utilisateur participant : conversation.getParticipants()) {
+    ClientHandler client =
+            serveur.trouverClient(participant.getId());
+    if (client != null &amp;&amp; ...) {
+        client.envoyer(...);   // MSG_RECEIVE
+    }
+}</code></pre><p>Le cœur de <code>envoyerMessage()</code>. Le serveur ne fait pas confiance au client : il vérifie d'abord. <code>trouverClient()</code> cherche dans la <code>Map</code> des connectés et renvoie <code>null</code> si la personne est hors ligne.<br><br>La boucle parcourt <strong>tous</strong> les participants : elle marchera aussi pour un groupe.</p></div>
 <div class="bloc"><pre><code class="java">public synchronized void envoyer(Packet packet) {
     out.println(packet.toLigne());
-}</code></pre><p>Transforme le <code>Packet</code> en ligne et l'écrit au client. <code>public</code>, car plus tard le thread de Badr devra pouvoir écrire à Alae. <code>synchronized</code>, pour que deux threads n'écrivent pas en même temps.</p></div>
+}</code></pre><p>Transforme le <code>Packet</code> en ligne et l'écrit au client. <code>public</code>, car le thread de Salma doit pouvoir écrire à Alae. <code>synchronized</code>, pour que deux threads n'écrivent pas en même temps.</p></div>
 
 <h3>Protocol : les noms des commandes</h3>
 <div class="bloc"><pre><code class="java">public static final int PORT_TCP = 5000;
@@ -292,25 +313,25 @@ p.toLigne();       // MSG_SEND|5|10\p20</code></pre><p><strong>Envoi.</strong> <
 
 <h3>Protocole</h3>
 <p>C'est la langue commune du client et du serveur. Dans notre projet, une commande est une ligne de texte dont les champs sont séparés par <code>|</code> :</p>
-<pre><code>MSG_SEND|5|Salut Badr !
+<pre><code>MSG_SEND|5|Salut Salma !
    │     │      └─ le texte
    │     └─ numéro de la conversation
    └─ nom de la commande</code></pre>
 <p style="margin-top:12px">La liste complète est dans <a href="PROTOCOLE.md">PROTOCOLE.md</a>. Le code est dans <code>Protocol</code> et <code>Packet</code>. <span class="tag fait">Fait</span></p>
 
 <h3>DAO</h3>
-<p>Un DAO (<em>Data Access Object</em>) est une classe qui contient les requêtes SQL, comme <code>ColisDAOImpl</code> dans le CC1 blanc. Le reste du code n'écrit jamais de SQL. Grâce à cela, quand <code>UtilisateurDAO</code> passera des utilisateurs de test à MySQL, la recherche dans <code>ClientHandler</code> ne changera pas. <span class="tag prevu">MySQL en phase 4</span></p>
+<p>Un DAO (<em>Data Access Object</em>) est une classe qui contient les requêtes SQL, comme <code>ColisDAOImpl</code> dans le CC1 blanc. Le reste du code n'écrit jamais de SQL. Grâce à cela, quand les DAO passeront de la mémoire à MySQL, <code>ClientHandler</code> ne changera presque pas. <span class="tag prevu">MySQL en phase 4</span></p>
 
-<h2 id="suite">7. La suite : un vrai message</h2>
-<p><span class="tag prevu">Prévu</span> Quand les phases 2 à 4 seront finies, voici le trajet d'un message d'Alae vers Badr :</p>
+<h2 id="suite">7. Le trajet d'un message</h2>
+<p><span class="tag fait">Fait</span> Alae a d'abord ouvert la conversation avec <code>CONV_OPEN|2</code> et a reçu <code>CONV_OPENED|1|2|Salma</code> : la conversation a le numéro 1. Voici ensuite le trajet de son message :</p>
 <div class="scroll" id="seq2"></div>
 <ol>
 <li>Le client d'Alae envoie la commande à <strong>son</strong> <code>ClientHandler</code>.</li>
 <li>Le serveur vérifie qu'Alae fait partie de la conversation, puis enregistre le message.</li>
 <li>Il confirme à Alae avec <code>MSG_SENT</code>.</li>
-<li>Le <code>ClientHandler</code> d'Alae appelle <code>envoyer()</code> sur celui de Badr, qui transmet à son client. C'est là que <code>synchronized</code> devient utile.</li>
+<li>Le <code>ClientHandler</code> d'Alae appelle <code>envoyer()</code> sur celui de Salma, qui transmet à son client. C'est là que <code>synchronized</code> devient utile.</li>
 </ol>
-<p>Si Badr est hors ligne, le message reste en base et Badr le verra dans l'historique.</p>
+<p>Si Salma est hors ligne, Alae reçoit quand même <code>MSG_SENT</code> : le message est enregistré, mais pas encore livré. <span class="tag prevu">Phase 4</span> Salma le verra dans l'historique à sa prochaine connexion.</p>
 
 <h2 id="essayer">8. Essayer soi-même</h2>
 <ol>
@@ -325,14 +346,20 @@ $r = New-Object IO.StreamReader($c.GetStream())
 $w.WriteLine("LOGIN|alae@mail.com|1234")
 $r.ReadLine()</code></pre>
 <p style="margin-top:12px"><strong>N'oubliez pas la ligne <code>AutoFlush</code></strong> : sans elle, la commande reste en mémoire dans PowerShell, le serveur ne reçoit rien et <code>ReadLine()</code> attend sans fin.</p>
-<p style="margin-top:12px">PowerShell affiche <code>LOGIN_OK|1|Alae</code>. Les autres comptes de test sont <code>badr@mail.com</code> et <code>chaima@mail.com</code>, avec le même mot de passe. Pour se déconnecter : <code>$c.Close()</code>.</p>
+<p style="margin-top:12px">PowerShell affiche <code>LOGIN_OK|1|Alae</code>. Les autres comptes de test sont <code>salma@mail.com</code> et <code>mayssae@mail.com</code>, avec le même mot de passe. Pour se déconnecter : <code>$c.Close()</code>.</p>
 <p>À essayer aussi, dans une <strong>deuxième</strong> fenêtre PowerShell, sans fermer la première. Lisez une réponse avec <code>$r.ReadLine()</code> après chaque envoi :</p>
 <div class="scroll"><table><thead><tr><th>Ligne envoyée</th><th>Réponse</th></tr></thead><tbody>
 <tr><td><code>Salut</code></td><td><code>ERROR|Salut|NON_CONNECTE|Connectez-vous d'abord</code></td></tr>
-<tr><td><code>LOGIN|badr@mail.com|faux</code></td><td><code>LOGIN_FAIL|IDENTIFIANTS_INCORRECTS</code></td></tr>
+<tr><td><code>LOGIN|salma@mail.com|faux</code></td><td><code>LOGIN_FAIL|IDENTIFIANTS_INCORRECTS</code></td></tr>
 <tr><td><code>LOGIN|alae@mail.com|1234</code></td><td><code>LOGIN_FAIL|DEJA_CONNECTE</code></td></tr>
-<tr><td><code>LOGIN|badr@mail.com|1234</code></td><td><code>LOGIN_OK|2|Badr</code>, puis <code>USER_ONLINE|1|Alae</code> (un deuxième <code>ReadLine()</code>)</td></tr></tbody></table></div>
-<p>Revenez ensuite dans la <strong>première</strong> fenêtre (Alae) et tapez <code>$r.ReadLine()</code> : vous lisez <code>USER_ONLINE|2|Badr</code>. Fermez la connexion de Badr avec <code>$c.Close()</code>, relisez côté Alae : <code>USER_OFFLINE|2</code>.</p>
+<tr><td><code>LOGIN|salma@mail.com|1234</code></td><td><code>LOGIN_OK|2|Salma</code>, puis <code>USER_ONLINE|1|Alae</code> (un deuxième <code>ReadLine()</code>)</td></tr></tbody></table></div>
+<p>Revenez ensuite dans la <strong>première</strong> fenêtre (Alae) et tapez <code>$r.ReadLine()</code> : vous lisez <code>USER_ONLINE|2|Salma</code>. Envoyez alors un message à Salma :</p>
+<div class="scroll"><table><thead><tr><th>Fenêtre</th><th>Ligne envoyée</th><th><code>$r.ReadLine()</code> affiche</th></tr></thead><tbody>
+<tr><td>Alae</td><td><code>CONV_OPEN|2</code></td><td><code>CONV_OPENED|1|2|Salma</code></td></tr>
+<tr><td>Alae</td><td><code>MSG_SEND|1|Salut Salma !</code></td><td><code>MSG_SENT|1|1|</code> et la date</td></tr>
+<tr><td>Salma</td><td>rien, seulement lire</td><td><code>MSG_RECEIVE|1|1|1|Alae|Salut Salma !|</code> et la date</td></tr>
+<tr><td>Salma</td><td><code>MSG_SEND|1|Ça va ?</code></td><td><code>MSG_SENT|2|1|</code> et la date</td></tr></tbody></table></div>
+<p>Fermez enfin la connexion de Salma avec <code>$c.Close()</code>. Côté Alae, vous lisez d'abord la réponse de Salma, puis <code>USER_OFFLINE|2</code>.</p>
 
 <h2 id="questions">9. Questions du prof</h2>
 <p>Essayez de répondre avant d'ouvrir.</p>
@@ -342,6 +369,7 @@ $r.ReadLine()</code></pre>
 <details><summary>Que se passe-t-il si un client ferme brutalement ?</summary><p>En général, <code>readLine()</code> lève une <code>IOException</code> dans le thread de ce client. Elle est attrapée, <code>finally</code> ferme le socket, et les autres threads continuent.</p></details>
 <details><summary>Pourquoi envoyer() est-elle synchronized ?</summary><p>Plusieurs threads pourront écrire au même client : le sien, et celui d'un autre client qui lui transmet un message. Le verrou fait passer les envois un par un.</p></details>
 <details><summary>Que se passe-t-il si deux clients se connectent au même compte en même temps ?</summary><p>Un seul réussit. <code>connecter()</code> est <code>synchronized</code> : la vérification et l'ajout se font d'un seul bloc, donc le deuxième thread trouve le compte déjà présent et reçoit <code>DEJA_CONNECTE</code>.</p></details>
+<details><summary>Pourquoi envoyer un message à une conversation, et pas directement à une personne ?</summary><p>Pour que le même code serve au chat privé et au chat de groupe : dans les deux cas, on transmet le message à tous les autres participants.</p></details>
 <details><summary>Comment un client sait-il qui est en ligne ?</summary><p>Il ne demande rien : le serveur le prévient. À la connexion, il reçoit un <code>USER_ONLINE</code> par personne déjà connectée, puis un <code>USER_ONLINE</code> ou <code>USER_OFFLINE</code> à chaque arrivée ou départ.</p></details>
 <details><summary>Pourquoi préciser UTF-8 ?</summary><p>Le client et le serveur doivent utiliser le même encodage. Sinon, les accents peuvent être abîmés entre deux machines configurées différemment.</p></details>
 <details><summary>Pourquoi échapper le caractère | dans un message ?</summary><p>Parce que <code>|</code> sépare les champs. Sans échappement, le texte « 10|20 » serait lu comme deux paramètres au lieu d'un.</p></details>
@@ -363,7 +391,7 @@ document.querySelectorAll('code.java').forEach(el => {
   el.innerHTML = html + esc(el.textContent.slice(i));
 });
 
-/* Pas à pas : [titre, texte, main, handler d'Alae, handler de Badr] ; chaque thread = [état, code] */
+/* Pas à pas : [titre, texte, main, handler d'Alae, handler de Salma] ; chaque thread = [état, code] */
 const T = 'travaille', B = 'bloque', A = ['absent', ''], F = ['fini', ''];
 const accept = [B, 'serverSocket.accept()'], lire = [B, 'in.readLine()'];
 const etapes = [
@@ -372,12 +400,12 @@ const etapes = [
   ['Alae se connecte', 'accept() renvoie le socket relié à Alae. Le thread main crée un ClientHandler avec ce socket, puis appelle start().', [T, 'new ClientHandler(socket, this)'], A, A],
   ['Un nouveau thread commence', 'Le ClientHandler d\'Alae exécute run() de son côté. Le thread main est déjà retourné attendre le client suivant.', accept, [T, 'run()'], A],
   ['Tout le monde attend', 'Le thread d\'Alae attend un message, le thread main attend un client. Ils se bloquent chacun de leur côté, sans se gêner.', accept, lire, A],
-  ['Badr se connecte', 'Même scénario : un deuxième ClientHandler démarre. Alae est toujours connecté et n\'a rien remarqué.', accept, lire, [T, 'run()']],
+  ['Salma se connecte', 'Même scénario : un deuxième ClientHandler démarre. Alae est toujours connecté et n\'a rien remarqué.', accept, lire, [T, 'run()']],
   ['Alae s\'identifie', 'readLine() renvoie la ligne LOGIN|alae@mail.com|1234 dans le thread d\'Alae. Il vérifie le mot de passe et répond LOGIN_OK|1|Alae. Les autres threads ne bougent pas.', accept, [T, 'login(packet)'], lire],
   ['Alae quitte l\'application', 'readLine() renvoie null : la boucle se termine, puis finally appelle fermer().', accept, [T, 'fermer()'], lire],
-  ['Le thread d\'Alae est terminé', 'Quand run() se termine, le thread s\'arrête. Badr reste connecté et le serveur peut accueillir d\'autres clients.', accept, F, lire]
+  ['Le thread d\'Alae est terminé', 'Quand run() se termine, le thread s\'arrête. Salma reste en ligne et le serveur peut accueillir d\'autres clients.', accept, F, lire]
 ];
-const noms = ['Thread main (Serveur)', 'ClientHandler d\'Alae', 'ClientHandler de Badr'];
+const noms = ['Thread main (Serveur)', 'ClientHandler d\'Alae', 'ClientHandler de Salma'];
 const etats = {travaille: 'Travaille', bloque: 'Bloqué, il attend', absent: 'N\'existe pas encore', fini: 'Terminé'};
 const $ = id => document.getElementById(id);
 let n = 0;
@@ -417,12 +445,12 @@ function sequence(id, titre, P, S) {
 sequence('seq1', 'Séquence : un client se connecte, envoie LOGIN, reçoit LOGIN_OK et part',
   ['Client', ':Serveur', ':ClientHandler'],
   [[0, 1, 'connexion au port 5000'], [1, 2, 'new ClientHandler(socket, this), start()'], [0, 2, 'LOGIN|alae@mail.com|1234'], [2, 2, 'login()'], [2, 0, 'LOGIN_OK|1|Alae', 1], [0, 2, 'fermeture de la connexion'], [2, 2, 'fermer()']]);
-sequence('seq3', 'Séquence : Badr se connecte alors qu\'Alae est déjà en ligne',
-  ['Client Alae', ':Serveur', ':ClientHandler (B)', 'Client Badr'],
-  [[3, 2, 'LOGIN|badr@mail…|1234'], [2, 1, 'connecter(badr, this)'], [1, 3, 'LOGIN_OK|2|Badr', 1], [1, 3, 'USER_ONLINE|1|Alae', 1], [1, 0, 'USER_ONLINE|2|Badr', 1]]);
-sequence('seq2', 'Séquence prévue : Alae envoie un message à Badr',
-  ['Client Alae', ':ClientHandler (A)', 'MySQL', ':ClientHandler (B)', 'Client Badr'],
-  [[0, 1, 'MSG_SEND|5|Salut'], [1, 1, 'vérifier le participant'], [1, 2, 'enregistrer'], [2, 1, 'idMessage = 31', 1], [1, 0, 'MSG_SENT|31|5|…', 1], [1, 3, 'envoyer(…)'], [3, 4, 'MSG_RECEIVE|31|5|…']]);
+sequence('seq3', 'Séquence : Salma se connecte alors qu\'Alae est déjà en ligne',
+  ['Client Alae', ':Serveur', ':ClientHandler (Salma)', 'Client Salma'],
+  [[3, 2, 'LOGIN|salma@mail…|1234'], [2, 1, 'connecter(salma, this)'], [1, 3, 'LOGIN_OK|2|Salma', 1], [1, 3, 'USER_ONLINE|1|Alae', 1], [1, 0, 'USER_ONLINE|2|Salma', 1]]);
+sequence('seq2', 'Séquence : Alae envoie un message à Salma',
+  ['Client Alae', ':ClientHandler (Alae)', ':MessageDAO', ':ClientHandler (Salma)', 'Client Salma'],
+  [[0, 1, 'MSG_SEND|1|Salut'], [1, 1, 'vérifier le participant'], [1, 2, 'enregistrer(message)'], [2, 1, 'id du message = 1', 1], [1, 0, 'MSG_SENT|1|1|…', 1], [1, 3, 'envoyer(…)'], [3, 4, 'MSG_RECEIVE|1|1|…']]);
 </script>
 </body>
 </html>
