@@ -82,7 +82,7 @@ details p{margin:8px 0 4px}
 <main>
 <h1>Comprendre l'application Messagerie</h1>
 <p>Ce document explique comment l'application est organisée, ce qui se passe quand un client se connecte, et le rôle de chaque ligne importante du code.</p>
-<p>Il décrit le projet à la fin de l'<strong>étape 3.1</strong> du TODO. Deux étiquettes reviennent partout :
+<p>Il décrit le projet à la fin de l'<strong>étape 3.2</strong> du TODO. Deux étiquettes reviennent partout :
 <span class="tag fait">Fait</span> le code existe, <span class="tag prevu">Prévu</span> ce sera ajouté plus tard.</p>
 
 <h2 id="bref">1. L'idée générale</h2>
@@ -119,7 +119,7 @@ details p{margin:8px 0 4px}
 <path d="M654 83H824V197" fill="none" stroke="#0b6b4b" stroke-width="2" marker-end="url(#m)"/><text x="664" y="74" font-size="13.5" fill="#0b6b4b">ServeurMain vérifie au démarrage</text>
 </svg>
 </div>
-<p>Côté client, <code>ClientReseau</code> communique avec le serveur. La fenêtre JavaFX (<code>ClientApp</code>) est encore une <strong>fenêtre de test</strong> : elle se connecte en tant qu'Alae et affiche ce que le serveur envoie. Les vrais écrans arrivent aux étapes 3.2 et 3.3.</p>
+<p>Côté client, <code>ClientReseau</code> communique avec le serveur. L'utilisateur s'identifie dans <code>LoginView</code>, puis arrive dans <code>ChatView</code>. Cette fenêtre principale affiche seulement les événements reçus pour l'instant : les contacts et le chat arrivent à l'étape 3.3.</p>
 
 <h2 id="fichiers">3. Les fichiers</h2>
 <p>Le code est rangé par rôle : un package par responsabilité. Tout est dans <code>src/main/java/ma/ensi/messagerie/</code>.</p>
@@ -132,10 +132,12 @@ details p{margin:8px 0 4px}
 <tr><td rowspan="3"><code>dao</code></td><td><code>UtilisateurDAO</code></td><td>Cherche un utilisateur par son email. Aujourd'hui : 3 utilisateurs de test écrits dans le code ; MySQL en phase 4.</td><td><span class="tag fait">Version de test</span></td></tr>
 <tr><td><code>ConversationDAO</code>, <code>MessageDAO</code></td><td>Gardent les conversations et les messages. Aujourd'hui en mémoire, donc perdus à l'arrêt du serveur ; MySQL en phase 4.</td><td><span class="tag fait">Version de test</span></td></tr>
 <tr><td><code>ConnexionBD</code></td><td>Ouvre une connexion à MySQL avec les paramètres de <code>db.properties</code>.</td><td><span class="tag fait">Fait</span></td></tr>
-<tr><td rowspan="4"><code>client</code></td><td><code>Launcher</code></td><td>Point d'entrée du <code>.jar</code> : lance <code>ClientApp</code>.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td rowspan="6"><code>client</code></td><td><code>Launcher</code></td><td>Point d'entrée du <code>.jar</code> : lance <code>ClientApp</code>.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>ClientReseau</code></td><td>Envoie les commandes au serveur et lit les réponses dans un thread.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>EcouteurClient</code></td><td>Interface : ce que <code>ClientReseau</code> annonce aux écrans.</td><td><span class="tag fait">Fait</span></td></tr>
-<tr><td><code>ClientApp</code></td><td>Fenêtre JavaFX. Aujourd'hui une fenêtre de test qui affiche les événements reçus.</td><td><span class="tag prevu">À compléter</span></td></tr>
+<tr><td><code>ClientApp</code></td><td>La fenêtre JavaFX. Passe d'un écran à l'autre.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td><code>LoginView</code></td><td>Écran de connexion : email, mot de passe, messages d'erreur.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td><code>ChatView</code></td><td>Fenêtre principale. Aujourd'hui une simple liste des événements reçus.</td><td><span class="tag prevu">Étape 3.3</span></td></tr>
 <tr><td rowspan="2"><code>common</code></td><td><code>Protocol</code></td><td>Les noms des commandes et les ports, partagés par le client et le serveur.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>Packet</code></td><td>Transforme une ligne de texte en objet, et inversement.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td rowspan="3"><code>model</code></td><td><code>Utilisateur</code></td><td>Un utilisateur : id, nom, email, mot de passe.</td><td><span class="tag fait">Fait</span></td></tr>
@@ -286,7 +288,7 @@ p.toLigne();       // MSG_SEND|5|10\p20</code></pre><p><strong>Envoi.</strong> <
 <div class="bloc"><pre><code class="java">public void connecter(String email, String mdp) {
     envoyer(new Packet(Protocol.LOGIN, email, mdp));
 }</code></pre><p><strong>Envoyer.</strong> Une méthode simple par action. Les écrans appellent <code>connecter()</code> ou <code>envoyerMessage()</code> sans connaître le protocole.</p></div>
-<div class="bloc"><pre><code class="java">public void run() {
+<div class="bloc"><pre><code class="java">private void lire() {
     String ligne = in.readLine();
     while (ligne != null) {
         Packet packet = Packet.parse(ligne);
@@ -303,6 +305,26 @@ p.toLigne();       // MSG_SEND|5|10\p20</code></pre><p><strong>Envoi.</strong> <
         break;
     ...
 }</code></pre><p><strong>Prévenir l'écran.</strong> <code>traiter()</code> appelle la méthode de l'écouteur qui correspond à la commande reçue. <code>ClientReseau</code> ne sait pas quel écran est affiché.</p></div>
+
+<h3>LoginView : l'écran de connexion</h3>
+<div class="bloc"><pre><code class="java">public class LoginView extends StackPane
+        implements EcouteurClient {</code></pre><p>L'écran <strong>est</strong> un élément JavaFX (<code>extends StackPane</code>, qui centre son contenu) et il <strong>écoute</strong> le réseau (<code>implements EcouteurClient</code>).</p></div>
+<div class="bloc"><pre><code class="java">bouton.setOnAction(e -&gt; seConnecter());
+
+private void seConnecter() {
+    ...
+    reseau = new ClientReseau("localhost", ..., this);
+    reseau.start();
+}</code></pre><p>Au clic, on lance <code>ClientReseau</code> et on rend la main tout de suite : la fenêtre ne se fige pas, même si le serveur met du temps à répondre. <code>this</code> : c'est cet écran qui sera prévenu.</p></div>
+<div class="bloc"><pre><code class="java">public void connexionOuverte() {
+    envoyerIdentifiants();     // LOGIN
+}
+
+public void connexionReussie(int id, String nom) {
+    app.afficherChat(reseau, nom);
+}
+
+public void erreur(String raison) { ... }</code></pre><p>La suite arrive par les méthodes de l'écouteur : serveur joint, puis connexion acceptée ou refusée. En cas de succès, <code>ClientApp</code> affiche <code>ChatView</code>, qui devient le nouvel écouteur.</p></div>
 
 <h2 id="notions">6. Les notions</h2>
 <h3>Adresse IP et port</h3>
@@ -380,8 +402,9 @@ p.toLigne();       // MSG_SEND|5|10\p20</code></pre><p><strong>Envoi.</strong> <
 <ol>
 <li>Démarrer WAMP (MySQL).</li>
 <li>Dans IntelliJ, lancer <code>ServeurMain</code>. La console affiche <code>Serveur démarré sur le port 5000</code>.</li>
-<li>Ouvrir PowerShell et coller ce mini-client :</li>
+<li>Lancer <code>Launcher</code> et se connecter avec <code>alae@mail.com</code> / <code>1234</code>.</li>
 </ol>
+<p>On peut aussi parler directement au serveur depuis PowerShell, pour voir les commandes du protocole. Fermez d'abord la fenêtre d'Alae, puis collez ce mini-client :</p>
 <pre><code>$c = New-Object Net.Sockets.TcpClient("localhost", 5000)
 $w = New-Object IO.StreamWriter($c.GetStream())
 $w.AutoFlush = $true

@@ -19,21 +19,20 @@ import java.time.LocalDateTime;
  */
 public class ClientReseau extends Thread {
 
-    private Socket socket;
+    private String hote;
+    private int port;
+    private Socket socket = new Socket();
     private BufferedReader in;
     private PrintWriter out;
 
     private EcouteurClient ecouteur;        // l'écran à prévenir
     private boolean departVoulu = false;    // true si c'est nous qui quittons
 
-    /** Se connecte au serveur. Lève IOException s'il est introuvable. */
-    public ClientReseau(String hote, int port, EcouteurClient ecouteur) throws IOException {
+    /** Prépare la connexion. C'est start() qui la lance, puis l'écouteur est prévenu du résultat. */
+    public ClientReseau(String hote, int port, EcouteurClient ecouteur) {
+        this.hote = hote;
+        this.port = port;
         this.ecouteur = ecouteur;
-        socket = new Socket();
-        socket.connect(new InetSocketAddress(hote, port), 3000);   // 3 secondes maximum
-        in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
-        out = new PrintWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8), true);
-
         setDaemon(true);   // ce thread n'empêche pas l'application de se fermer
     }
 
@@ -69,6 +68,25 @@ public class ClientReseau extends Thread {
 
     @Override
     public void run() {
+        try {
+            ouvrir();
+        } catch (IOException e) {
+            Platform.runLater(() -> ecouteur.serveurIntrouvable());
+            return;
+        }
+        Platform.runLater(() -> ecouteur.connexionOuverte());
+        lire();
+    }
+
+    /** Se connecte au serveur. Peut prendre quelques secondes, donc jamais dans le thread JavaFX. */
+    private void ouvrir() throws IOException {
+        socket.connect(new InetSocketAddress(hote, port), 3000);   // 3 secondes maximum
+        in = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
+        out = new PrintWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8), true);
+    }
+
+    /** Lit les lignes du serveur jusqu'à la fin de la connexion. */
+    private void lire() {
         try {
             String ligne = in.readLine();
             while (ligne != null) {

@@ -2,41 +2,24 @@ package ma.ensi.messagerie.client;
 
 import javafx.application.Application;
 import javafx.scene.Scene;
-import javafx.scene.control.Label;
-import javafx.scene.control.ListView;
-import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
-import ma.ensi.messagerie.common.Protocol;
-
-import java.io.IOException;
-import java.time.LocalDateTime;
 
 /**
- * Application JavaFX du client.
- * Pour l'instant : une fenêtre de test qui se connecte en tant qu'Alae et affiche ce que le serveur envoie.
- * Elle sera remplacée par l'écran de connexion (étape 3.2 du TODO).
+ * Application JavaFX du client : une seule fenêtre, dans laquelle on change d'écran.
  */
-public class ClientApp extends Application implements EcouteurClient {
+public class ClientApp extends Application {
 
-    private ClientReseau reseau;
-    private ListView<String> evenements = new ListView<>();
+    private Scene scene;
+    private ClientReseau reseau;   // null tant que l'utilisateur n'est pas connecté
 
     @Override
     public void start(Stage stage) {
-        VBox racine = new VBox(12, new Label("Événements reçus du serveur :"), evenements);
-        racine.setStyle("-fx-padding: 16px; -fx-font-size: 14px;");
+        scene = new Scene(new LoginView(this, ""), 900, 600);
+        scene.getStylesheets().add(getClass().getResource("style.css").toExternalForm());
 
         stage.setTitle("Messagerie");
-        stage.setScene(new Scene(racine, 560, 360));
+        stage.setScene(scene);
         stage.show();
-
-        try {
-            reseau = new ClientReseau("localhost", Protocol.PORT_TCP, this);
-            reseau.start();
-            reseau.connecter("alae@mail.com", "1234");
-        } catch (IOException e) {
-            afficher("Serveur introuvable : lancez d'abord ServeurMain");
-        }
     }
 
     /** Appelée par JavaFX quand on ferme la fenêtre. */
@@ -47,40 +30,17 @@ public class ClientApp extends Application implements EcouteurClient {
         }
     }
 
-    private void afficher(String texte) {
-        evenements.getItems().add(texte);
+    /** Affiche l'écran de connexion, avec un message éventuel. */
+    public void afficherConnexion(String message) {
+        reseau = null;
+        scene.setRoot(new LoginView(this, message));
     }
 
-    // ---- EcouteurClient ----
-
-    @Override
-    public void connexionReussie(int id, String nom) {
-        afficher("Connexion réussie : " + nom);
-    }
-
-    @Override
-    public void erreur(String raison) {
-        afficher("Erreur : " + raison);
-    }
-
-    @Override
-    public void utilisateurEnLigne(int id, String nom) {
-        afficher(nom + " est en ligne");
-    }
-
-    @Override
-    public void utilisateurHorsLigne(int id) {
-        afficher("L'utilisateur " + id + " est hors ligne");
-    }
-
-    @Override
-    public void messageRecu(int idMessage, int idConversation, int idExpediteur, String nomExpediteur,
-                            String texte, LocalDateTime date) {
-        afficher(nomExpediteur + " : " + texte);
-    }
-
-    @Override
-    public void connexionPerdue() {
-        afficher("Connexion perdue avec le serveur");
+    /** Affiche la fenêtre principale, qui devient l'écouteur du réseau. */
+    public void afficherChat(ClientReseau reseau, String nom) {
+        this.reseau = reseau;
+        ChatView chat = new ChatView(this, nom);
+        reseau.setEcouteur(chat);
+        scene.setRoot(chat);
     }
 }

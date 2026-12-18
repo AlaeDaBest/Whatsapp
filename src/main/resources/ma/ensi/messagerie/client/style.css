@@ -1,0 +1,46 @@
+.root {
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 14px;
+    -fx-background-color: white;
+    -fx-accent: #0b6b4b;
+    -fx-focus-color: #0b6b4b;
+    -fx-faint-focus-color: transparent;
+}
+
+.titre {
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+}
+
+.formulaire {
+    -fx-max-width: 320px;
+    -fx-alignment: center-left;
+    -fx-spacing: 8px;
+}
+
+.formulaire .text-field {
+    -fx-padding: 9px 10px;
+}
+
+.bouton-principal {
+    -fx-max-width: infinity;
+    -fx-padding: 10px 16px;
+    -fx-background-color: #0b6b4b;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+.bouton-principal:hover, .bouton-principal:focused {
+    -fx-background-color: #084f38;
+}
+
+.erreur {
+    -fx-text-fill: #b3261e;
+    -fx-min-height: 40px;
+}
+
+.chat {
+    -fx-padding: 16px;
+    -fx-spacing: 12px;
+}

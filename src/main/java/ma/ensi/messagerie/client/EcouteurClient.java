@@ -8,6 +8,11 @@ import java.time.LocalDateTime;
  */
 public interface EcouteurClient {
 
+    /** Le serveur a répondu : on peut envoyer des commandes. */
+    default void connexionOuverte() {}
+
+    default void serveurIntrouvable() {}
+
     default void connexionReussie(int id, String nom) {}
 
     /** Un LOGIN refusé (la raison) ou une commande refusée (le message du serveur). */
