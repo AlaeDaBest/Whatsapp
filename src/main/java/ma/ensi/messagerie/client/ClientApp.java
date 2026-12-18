@@ -30,6 +30,12 @@ public class ClientApp extends Application {
         }
     }
 
+    /** Bouton « Se déconnecter » : quitte le serveur et revient à l'écran de connexion. */
+    public void seDeconnecter() {
+        reseau.seDeconnecter();
+        afficherConnexion("");
+    }
+
     /** Affiche l'écran de connexion, avec un message éventuel. */
     public void afficherConnexion(String message) {
         reseau = null;
@@ -39,7 +45,7 @@ public class ClientApp extends Application {
     /** Affiche la fenêtre principale, qui devient l'écouteur du réseau. */
     public void afficherChat(ClientReseau reseau, String nom) {
         this.reseau = reseau;
-        ChatView chat = new ChatView(this, nom);
+        ChatView chat = new ChatView(this, reseau, nom);
         reseau.setEcouteur(chat);
         scene.setRoot(chat);
     }

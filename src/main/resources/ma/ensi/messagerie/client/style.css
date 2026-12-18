@@ -22,8 +22,11 @@
     -fx-padding: 9px 10px;
 }
 
-.bouton-principal {
+.formulaire .bouton-principal {
     -fx-max-width: infinity;
+}
+
+.bouton-principal {
     -fx-padding: 10px 16px;
     -fx-background-color: #0b6b4b;
     -fx-text-fill: white;
@@ -37,10 +40,64 @@
 
 .erreur {
     -fx-text-fill: #b3261e;
+}
+
+.formulaire .erreur {
     -fx-min-height: 40px;
 }
 
-.chat {
+.panneau-contacts {
+    -fx-pref-width: 270px;
     -fx-padding: 16px;
     -fx-spacing: 12px;
+    -fx-background-color: #f3f6f4;
+}
+
+.panneau-contacts .list-view {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.panneau-contacts .list-cell {
+    -fx-padding: 12px 10px;
+    -fx-background-color: transparent;
+    -fx-text-fill: #14201b;
+}
+
+.panneau-contacts .list-cell:filled:hover {
+    -fx-background-color: #e3ebe6;
+}
+
+.panneau-contacts .list-cell:filled:selected {
+    -fx-background-color: #0b6b4b;
+    -fx-text-fill: white;
+}
+
+.panneau-conversation {
+    -fx-padding: 16px;
+}
+
+.titre-conversation {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-padding: 4px 0 12px 0;
+}
+
+.panneau-conversation .scroll-pane {
+    -fx-background-color: transparent;
+    -fx-background: white;
+}
+
+.messages {
+    -fx-spacing: 8px;
+    -fx-padding: 4px 12px 4px 0;
+}
+
+.saisie {
+    -fx-spacing: 8px;
+    -fx-padding: 4px 0 0 0;
+}
+
+.saisie .text-field {
+    -fx-padding: 10px;
 }

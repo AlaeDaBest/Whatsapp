@@ -82,7 +82,7 @@ details p{margin:8px 0 4px}
 <main>
 <h1>Comprendre l'application Messagerie</h1>
 <p>Ce document explique comment l'application est organisée, ce qui se passe quand un client se connecte, et le rôle de chaque ligne importante du code.</p>
-<p>Il décrit le projet à la fin de l'<strong>étape 3.2</strong> du TODO. Deux étiquettes reviennent partout :
+<p>Il décrit le projet à la fin de l'<strong>étape 3.3</strong> du TODO. Deux étiquettes reviennent partout :
 <span class="tag fait">Fait</span> le code existe, <span class="tag prevu">Prévu</span> ce sera ajouté plus tard.</p>
 
 <h2 id="bref">1. L'idée générale</h2>
@@ -119,7 +119,7 @@ details p{margin:8px 0 4px}
 <path d="M654 83H824V197" fill="none" stroke="#0b6b4b" stroke-width="2" marker-end="url(#m)"/><text x="664" y="74" font-size="13.5" fill="#0b6b4b">ServeurMain vérifie au démarrage</text>
 </svg>
 </div>
-<p>Côté client, <code>ClientReseau</code> communique avec le serveur. L'utilisateur s'identifie dans <code>LoginView</code>, puis arrive dans <code>ChatView</code>. Cette fenêtre principale affiche seulement les événements reçus pour l'instant : les contacts et le chat arrivent à l'étape 3.3.</p>
+<p>Côté client, <code>ClientReseau</code> communique avec le serveur. L'utilisateur s'identifie dans <code>LoginView</code>, puis arrive dans <code>ChatView</code>, la fenêtre principale : les contacts à gauche, la conversation à droite.</p>
 
 <h2 id="fichiers">3. Les fichiers</h2>
 <p>Le code est rangé par rôle : un package par responsabilité. Tout est dans <code>src/main/java/ma/ensi/messagerie/</code>.</p>
@@ -132,12 +132,13 @@ details p{margin:8px 0 4px}
 <tr><td rowspan="3"><code>dao</code></td><td><code>UtilisateurDAO</code></td><td>Cherche un utilisateur par son email. Aujourd'hui : 3 utilisateurs de test écrits dans le code ; MySQL en phase 4.</td><td><span class="tag fait">Version de test</span></td></tr>
 <tr><td><code>ConversationDAO</code>, <code>MessageDAO</code></td><td>Gardent les conversations et les messages. Aujourd'hui en mémoire, donc perdus à l'arrêt du serveur ; MySQL en phase 4.</td><td><span class="tag fait">Version de test</span></td></tr>
 <tr><td><code>ConnexionBD</code></td><td>Ouvre une connexion à MySQL avec les paramètres de <code>db.properties</code>.</td><td><span class="tag fait">Fait</span></td></tr>
-<tr><td rowspan="6"><code>client</code></td><td><code>Launcher</code></td><td>Point d'entrée du <code>.jar</code> : lance <code>ClientApp</code>.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td rowspan="7"><code>client</code></td><td><code>Launcher</code></td><td>Point d'entrée du <code>.jar</code> : lance <code>ClientApp</code>.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>ClientReseau</code></td><td>Envoie les commandes au serveur et lit les réponses dans un thread.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>EcouteurClient</code></td><td>Interface : ce que <code>ClientReseau</code> annonce aux écrans.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>ClientApp</code></td><td>La fenêtre JavaFX. Passe d'un écran à l'autre.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>LoginView</code></td><td>Écran de connexion : email, mot de passe, messages d'erreur.</td><td><span class="tag fait">Fait</span></td></tr>
-<tr><td><code>ChatView</code></td><td>Fenêtre principale. Aujourd'hui une simple liste des événements reçus.</td><td><span class="tag prevu">Étape 3.3</span></td></tr>
+<tr><td><code>ChatView</code></td><td>Fenêtre principale : liste des contacts et conversation.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td><code>Contact</code></td><td>Une personne de la liste : en ligne ou non, messages non lus, et sa zone de messages.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td rowspan="2"><code>common</code></td><td><code>Protocol</code></td><td>Les noms des commandes et les ports, partagés par le client et le serveur.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>Packet</code></td><td>Transforme une ligne de texte en objet, et inversement.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td rowspan="3"><code>model</code></td><td><code>Utilisateur</code></td><td>Un utilisateur : id, nom, email, mot de passe.</td><td><span class="tag fait">Fait</span></td></tr>
@@ -326,6 +327,31 @@ public void connexionReussie(int id, String nom) {
 
 public void erreur(String raison) { ... }</code></pre><p>La suite arrive par les méthodes de l'écouteur : serveur joint, puis connexion acceptée ou refusée. En cas de succès, <code>ClientApp</code> affiche <code>ChatView</code>, qui devient le nouvel écouteur.</p></div>
 
+<h3>ChatView : la fenêtre principale</h3>
+<div class="bloc"><pre><code class="java">private void choisir(Contact contact) {
+    contactChoisi = contact;
+    if (contact.getIdConversation() == 0) {
+        reseau.ouvrirConversation(contact.getId());
+    }
+    zoneMessages.setContent(contact.getMessages());
+    ...
+}</code></pre><p>Au clic sur un contact, on ouvre la conversation si c'est la première fois (<code>CONV_OPEN</code>). Chaque <code>Contact</code> garde <strong>sa propre zone de messages</strong> : changer de conversation, c'est juste afficher une autre zone.</p></div>
+<div class="bloc"><pre><code class="java">private void envoyer() {
+    ...
+    reseau.envoyerMessage(
+            contactChoisi.getIdConversation(), texte);
+    ajouterMessage(contactChoisi, monNom, texte, ...);
+    champTexte.clear();
+}</code></pre><p>Le message part au serveur et s'affiche tout de suite chez l'expéditeur. Le serveur ne le renvoie pas à celui qui l'a écrit, seulement aux autres.</p></div>
+<div class="bloc"><pre><code class="java">public void messageRecu(...) {
+    Contact contact = trouverContact(...);
+    ajouterMessage(contact, nomExpediteur, texte, date);
+    if (contact != contactChoisi) {
+        contact.setNonLus(contact.getNonLus() + 1);
+    }
+    actualiser();
+}</code></pre><p>Un message arrive : on l'ajoute à la zone de son expéditeur, même si une autre conversation est affichée. Dans ce cas, on compte un message non lu.</p></div>
+
 <h2 id="notions">6. Les notions</h2>
 <h3>Adresse IP et port</h3>
 <p>L'adresse IP désigne la <strong>machine</strong>, le port désigne le <strong>programme</strong> sur cette machine. <code>localhost</code> veut dire « mon propre PC ».</p>
@@ -403,8 +429,10 @@ public void erreur(String raison) { ... }</code></pre><p>La suite arrive par les
 <li>Démarrer WAMP (MySQL).</li>
 <li>Dans IntelliJ, lancer <code>ServeurMain</code>. La console affiche <code>Serveur démarré sur le port 5000</code>.</li>
 <li>Lancer <code>Launcher</code> et se connecter avec <code>alae@mail.com</code> / <code>1234</code>.</li>
+<li>Lancer <code>Launcher</code> une deuxième fois et se connecter avec <code>salma@mail.com</code>. Dans IntelliJ, il faut d'abord cocher <em>Allow multiple instances</em> dans la configuration de <code>Launcher</code>.</li>
+<li>Cliquer sur le contact dans chaque fenêtre et discuter.</li>
 </ol>
-<p>On peut aussi parler directement au serveur depuis PowerShell, pour voir les commandes du protocole. Fermez d'abord la fenêtre d'Alae, puis collez ce mini-client :</p>
+<p>On peut aussi parler directement au serveur depuis PowerShell, pour voir les commandes du protocole. Fermez d'abord les deux fenêtres, puis collez ce mini-client :</p>
 <pre><code>$c = New-Object Net.Sockets.TcpClient("localhost", 5000)
 $w = New-Object IO.StreamWriter($c.GetStream())
 $w.AutoFlush = $true

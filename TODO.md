@@ -67,7 +67,7 @@
 |---|---|---|
 | 3.1 | `ClientReseau` + thread d'écoute + interface `EcouteurClient` (Observer) | DONE |
 | 3.2 | Écran de connexion (l'inscription est en 4.7) | DONE |
-| 3.3 | Fenêtre principale : liste des connectés + zone de chat | TODO |
+| 3.3 | Fenêtre principale : liste des connectés + zone de chat | DONE |
 | 3.4 | Bulles de messages (envoyé à droite, reçu à gauche) | TODO |
 | 3.5 | Toutes les mises à jour de l'UI via `Platform.runLater()` | TODO |
 
