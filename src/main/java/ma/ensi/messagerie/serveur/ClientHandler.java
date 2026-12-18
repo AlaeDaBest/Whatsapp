@@ -88,9 +88,8 @@ public class ClientHandler extends Thread {
         } else if (!serveur.connecter(u, this)) {
             envoyer(new Packet(Protocol.LOGIN_FAIL, Protocol.DEJA_CONNECTE));
         } else {
-            utilisateur = u;
+            // connecter() a déjà envoyé LOGIN_OK et prévenu les autres
             System.out.println(u.getNom() + " est en ligne");
-            envoyer(new Packet(Protocol.LOGIN_OK, String.valueOf(u.getId()), u.getNom()));
         }
     }
 
@@ -98,9 +97,17 @@ public class ClientHandler extends Thread {
         envoyer(new Packet(Protocol.ERROR, packet.getCommande(), code, message));
     }
 
-    /** Envoie un Packet au client. synchronized : plus tard, plusieurs threads pourront l'appeler. */
+    /** Envoie un Packet au client. synchronized : les threads des autres clients l'appellent aussi. */
     public synchronized void envoyer(Packet packet) {
         out.println(packet.toLigne());
+    }
+
+    public Utilisateur getUtilisateur() {
+        return utilisateur;
+    }
+
+    public void setUtilisateur(Utilisateur utilisateur) {
+        this.utilisateur = utilisateur;
     }
 
     private void fermer() {

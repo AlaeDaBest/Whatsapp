@@ -1,5 +1,7 @@
 package ma.ensi.messagerie.serveur;
 
+import ma.ensi.messagerie.common.Packet;
+import ma.ensi.messagerie.common.Protocol;
 import ma.ensi.messagerie.model.Utilisateur;
 
 import java.io.IOException;
@@ -40,19 +42,37 @@ public class Serveur {
     }
 
     /**
-     * Ajoute un utilisateur aux connectés. Renvoie false s'il est déjà connecté.
+     * Ajoute un utilisateur aux connectés et prévient tout le monde.
+     * Renvoie false s'il est déjà connecté.
      * synchronized : plusieurs ClientHandler peuvent appeler cette méthode en même temps.
      */
     public synchronized boolean connecter(Utilisateur utilisateur, ClientHandler client) {
         if (connectes.containsKey(utilisateur.getId())) {
             return false;
         }
+        client.setUtilisateur(utilisateur);
+        client.envoyer(new Packet(Protocol.LOGIN_OK, String.valueOf(utilisateur.getId()), utilisateur.getNom()));
+
+        for (ClientHandler autre : connectes.values()) {
+            client.envoyer(userOnline(autre.getUtilisateur()));   // le nouveau apprend qui est déjà là
+            autre.envoyer(userOnline(utilisateur));               // les autres apprennent qu'il arrive
+        }
+
         connectes.put(utilisateur.getId(), client);
         return true;
     }
 
-    /** Retire un utilisateur des connectés. */
+    /** Retire un utilisateur des connectés et prévient ceux qui restent. */
     public synchronized void deconnecter(Utilisateur utilisateur) {
         connectes.remove(utilisateur.getId());
+
+        for (ClientHandler autre : connectes.values()) {
+            autre.envoyer(new Packet(Protocol.USER_OFFLINE, String.valueOf(utilisateur.getId())));
+        }
+    }
+
+    /** USER_ONLINE|id|nom */
+    private Packet userOnline(Utilisateur u) {
+        return new Packet(Protocol.USER_ONLINE, String.valueOf(u.getId()), u.getNom());
     }
 }

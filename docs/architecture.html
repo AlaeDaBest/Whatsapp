@@ -82,7 +82,7 @@ details p{margin:8px 0 4px}
 <main>
 <h1>Comprendre l'application Messagerie</h1>
 <p>Ce document explique comment l'application est organisée, ce qui se passe quand un client se connecte, et le rôle de chaque ligne importante du code.</p>
-<p>Il décrit le projet à la fin de l'<strong>étape 2.3</strong> du TODO. Deux étiquettes reviennent partout :
+<p>Il décrit le projet à la fin de l'<strong>étape 2.4</strong> du TODO. Deux étiquettes reviennent partout :
 <span class="tag fait">Fait</span> le code existe, <span class="tag prevu">Prévu</span> ce sera ajouté plus tard.</p>
 
 <h2 id="bref">1. L'idée générale</h2>
@@ -151,6 +151,9 @@ details p{margin:8px 0 4px}
 </div>
 <p>Un échange complet entre un client et le serveur, avec le code actuel :</p>
 <div class="scroll" id="seq1"></div>
+<p>Et quand Badr arrive alors qu'Alae est déjà en ligne, les deux sont prévenus :</p>
+<div class="scroll" id="seq3"></div>
+<p>Le serveur écrit à chacun en appelant <code>envoyer()</code> sur son <code>ClientHandler</code>. Alae reçoit donc une ligne <strong>sans avoir rien demandé</strong>. Au départ de Badr, Alae recevra de la même façon <code>USER_OFFLINE|2</code>.</p>
 
 <h2 id="code">5. Le code expliqué</h2>
 <h3>ServeurMain : le point d'entrée</h3>
@@ -178,9 +181,23 @@ public synchronized boolean connecter(...) {
     if (connectes.containsKey(utilisateur.getId())) {
         return false;
     }
+    client.setUtilisateur(utilisateur);
+    client.envoyer(...);   // LOGIN_OK
+
+    for (ClientHandler autre : connectes.values()) {
+        client.envoyer(userOnline(autre.getUtilisateur()));
+        autre.envoyer(userOnline(utilisateur));
+    }
     connectes.put(utilisateur.getId(), client);
     return true;
-}</code></pre><p>La liste des connectés : pour chaque id d'utilisateur, son <code>ClientHandler</code>. Tous les threads la partagent, d'où <code>synchronized</code>. Sans lui, deux connexions simultanées au même compte pourraient passer le <code>if</code> toutes les deux.</p></div>
+}</code></pre><p>La liste des connectés : pour chaque id d'utilisateur, son <code>ClientHandler</code>. Tous les threads la partagent, d'où <code>synchronized</code>. Sans lui, deux connexions simultanées au même compte pourraient passer le <code>if</code> toutes les deux.<br><br>La boucle prévient tout le monde dans les deux sens : le nouveau apprend qui est déjà là, les autres apprennent qu'il arrive. On l'ajoute à la <code>Map</code> <strong>après</strong> la boucle, pour qu'il ne reçoive pas sa propre arrivée.</p></div>
+<div class="bloc"><pre><code class="java">public synchronized void deconnecter(...) {
+    connectes.remove(utilisateur.getId());
+
+    for (ClientHandler autre : connectes.values()) {
+        autre.envoyer(...);   // USER_OFFLINE
+    }
+}</code></pre><p>Au départ, c'est l'inverse : on retire d'abord l'utilisateur, puis on prévient ceux qui restent. Cette méthode est appelée par <code>fermer()</code>, donc elle marche aussi pour une coupure brutale.</p></div>
 
 <h3>ClientHandler : s'occuper d'un client</h3>
 <div class="bloc"><pre><code class="java">public class ClientHandler extends Thread {
@@ -221,8 +238,7 @@ if (u == null || !u.getMdp().equals(mdp)) {
 } else if (!serveur.connecter(u, this)) {
     // LOGIN_FAIL : DEJA_CONNECTE
 } else {
-    utilisateur = u;
-    // LOGIN_OK
+    // réussi : connecter() a envoyé LOGIN_OK
 }</code></pre><p>Le cœur de <code>login()</code> : chercher l'utilisateur, vérifier le mot de passe, puis l'ajouter aux connectés. Email inconnu et mauvais mot de passe donnent la <strong>même réponse</strong>, pour ne pas révéler quels comptes existent.</p></div>
 <div class="bloc"><pre><code class="java">public synchronized void envoyer(Packet packet) {
     out.println(packet.toLigne());
@@ -310,12 +326,13 @@ $w.WriteLine("LOGIN|alae@mail.com|1234")
 $r.ReadLine()</code></pre>
 <p style="margin-top:12px"><strong>N'oubliez pas la ligne <code>AutoFlush</code></strong> : sans elle, la commande reste en mémoire dans PowerShell, le serveur ne reçoit rien et <code>ReadLine()</code> attend sans fin.</p>
 <p style="margin-top:12px">PowerShell affiche <code>LOGIN_OK|1|Alae</code>. Les autres comptes de test sont <code>badr@mail.com</code> et <code>chaima@mail.com</code>, avec le même mot de passe. Pour se déconnecter : <code>$c.Close()</code>.</p>
-<p>À essayer aussi, dans une <strong>deuxième</strong> fenêtre PowerShell, sans fermer la première :</p>
+<p>À essayer aussi, dans une <strong>deuxième</strong> fenêtre PowerShell, sans fermer la première. Lisez une réponse avec <code>$r.ReadLine()</code> après chaque envoi :</p>
 <div class="scroll"><table><thead><tr><th>Ligne envoyée</th><th>Réponse</th></tr></thead><tbody>
 <tr><td><code>Salut</code></td><td><code>ERROR|Salut|NON_CONNECTE|Connectez-vous d'abord</code></td></tr>
 <tr><td><code>LOGIN|badr@mail.com|faux</code></td><td><code>LOGIN_FAIL|IDENTIFIANTS_INCORRECTS</code></td></tr>
 <tr><td><code>LOGIN|alae@mail.com|1234</code></td><td><code>LOGIN_FAIL|DEJA_CONNECTE</code></td></tr>
-<tr><td><code>LOGIN|badr@mail.com|1234</code></td><td><code>LOGIN_OK|2|Badr</code></td></tr></tbody></table></div>
+<tr><td><code>LOGIN|badr@mail.com|1234</code></td><td><code>LOGIN_OK|2|Badr</code>, puis <code>USER_ONLINE|1|Alae</code> (un deuxième <code>ReadLine()</code>)</td></tr></tbody></table></div>
+<p>Revenez ensuite dans la <strong>première</strong> fenêtre (Alae) et tapez <code>$r.ReadLine()</code> : vous lisez <code>USER_ONLINE|2|Badr</code>. Fermez la connexion de Badr avec <code>$c.Close()</code>, relisez côté Alae : <code>USER_OFFLINE|2</code>.</p>
 
 <h2 id="questions">9. Questions du prof</h2>
 <p>Essayez de répondre avant d'ouvrir.</p>
@@ -325,6 +342,7 @@ $r.ReadLine()</code></pre>
 <details><summary>Que se passe-t-il si un client ferme brutalement ?</summary><p>En général, <code>readLine()</code> lève une <code>IOException</code> dans le thread de ce client. Elle est attrapée, <code>finally</code> ferme le socket, et les autres threads continuent.</p></details>
 <details><summary>Pourquoi envoyer() est-elle synchronized ?</summary><p>Plusieurs threads pourront écrire au même client : le sien, et celui d'un autre client qui lui transmet un message. Le verrou fait passer les envois un par un.</p></details>
 <details><summary>Que se passe-t-il si deux clients se connectent au même compte en même temps ?</summary><p>Un seul réussit. <code>connecter()</code> est <code>synchronized</code> : la vérification et l'ajout se font d'un seul bloc, donc le deuxième thread trouve le compte déjà présent et reçoit <code>DEJA_CONNECTE</code>.</p></details>
+<details><summary>Comment un client sait-il qui est en ligne ?</summary><p>Il ne demande rien : le serveur le prévient. À la connexion, il reçoit un <code>USER_ONLINE</code> par personne déjà connectée, puis un <code>USER_ONLINE</code> ou <code>USER_OFFLINE</code> à chaque arrivée ou départ.</p></details>
 <details><summary>Pourquoi préciser UTF-8 ?</summary><p>Le client et le serveur doivent utiliser le même encodage. Sinon, les accents peuvent être abîmés entre deux machines configurées différemment.</p></details>
 <details><summary>Pourquoi échapper le caractère | dans un message ?</summary><p>Parce que <code>|</code> sépare les champs. Sans échappement, le texte « 10|20 » serait lu comme deux paramètres au lieu d'un.</p></details>
 <details><summary>Quel est l'inconvénient d'un thread par client ?</summary><p>Chaque thread consomme de la mémoire : avec des milliers de clients, ce serait trop lourd. Pour ce projet, avec quelques clients, c'est la solution la plus simple.</p></details>
@@ -399,6 +417,9 @@ function sequence(id, titre, P, S) {
 sequence('seq1', 'Séquence : un client se connecte, envoie LOGIN, reçoit LOGIN_OK et part',
   ['Client', ':Serveur', ':ClientHandler'],
   [[0, 1, 'connexion au port 5000'], [1, 2, 'new ClientHandler(socket, this), start()'], [0, 2, 'LOGIN|alae@mail.com|1234'], [2, 2, 'login()'], [2, 0, 'LOGIN_OK|1|Alae', 1], [0, 2, 'fermeture de la connexion'], [2, 2, 'fermer()']]);
+sequence('seq3', 'Séquence : Badr se connecte alors qu\'Alae est déjà en ligne',
+  ['Client Alae', ':Serveur', ':ClientHandler (B)', 'Client Badr'],
+  [[3, 2, 'LOGIN|badr@mail…|1234'], [2, 1, 'connecter(badr, this)'], [1, 3, 'LOGIN_OK|2|Badr', 1], [1, 3, 'USER_ONLINE|1|Alae', 1], [1, 0, 'USER_ONLINE|2|Badr', 1]]);
 sequence('seq2', 'Séquence prévue : Alae envoie un message à Badr',
   ['Client Alae', ':ClientHandler (A)', 'MySQL', ':ClientHandler (B)', 'Client Badr'],
   [[0, 1, 'MSG_SEND|5|Salut'], [1, 1, 'vérifier le participant'], [1, 2, 'enregistrer'], [2, 1, 'idMessage = 31', 1], [1, 0, 'MSG_SENT|31|5|…', 1], [1, 3, 'envoyer(…)'], [3, 4, 'MSG_RECEIVE|31|5|…']]);

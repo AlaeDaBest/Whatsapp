@@ -56,7 +56,7 @@
 | 2.1 | `Serveur` : `ServerSocket` + un thread `ClientHandler` par client | DONE |
 | 2.2 | Classe `Protocol` / `Packet` (format des commandes) | DONE |
 | 2.3 | Connexion d'un utilisateur (`LOGIN`) | DONE |
-| 2.4 | Liste des utilisateurs connectés + mise à jour quand quelqu'un arrive / part | TODO |
+| 2.4 | Liste des utilisateurs connectés + mise à jour quand quelqu'un arrive / part | DONE |
 | 2.5 | Envoi / réception d'un message texte en temps réel | TODO |
 | 2.6 | Gestion de la déconnexion (propre et brutale) | TODO |
 | 2.7 | Test avec 2 clients en console | TODO |
