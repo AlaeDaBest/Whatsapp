@@ -71,6 +71,7 @@ public class CallManager {
         }
         appelDAO.demarrer(appel);
         appel.setStatut(Appel.EN_COURS);
+        serveur.getRelais().ouvrir(appel);   // avant CALL_START : les paquets UDP arrivent juste après
 
         Packet debut = new Packet(Protocol.CALL_START, String.valueOf(idAppel), String.valueOf(Protocol.PORT_UDP));
         envoyer(appel.getInitiateur(), debut);
@@ -150,6 +151,7 @@ public class CallManager {
     private void retirer(Appel appel, String statut) {
         appel.setStatut(statut);
         appels.remove(appel.getId());
+        serveur.getRelais().fermer(appel);
     }
 
     /** Renvoie l'appel de cet utilisateur (qui sonne ou en cours), ou null s'il est libre. */

@@ -90,9 +90,9 @@
 |---|---|---|
 | 5.1 | Signalisation : `CALL_REQUEST`, `CALL_ACCEPT`, `CALL_REFUSE`, `CALL_END` | DONE |
 | 5.2 | Fenêtre d'appel entrant (Accepter / Refuser) et fenêtre d'appel en cours | DONE |
-| 5.3 | Audio : capture micro (`TargetDataLine`) + lecture (`SourceDataLine`) | TODO |
+| 5.3 | Audio : capture micro (`TargetDataLine`) + lecture (`SourceDataLine`) | DONE |
 | 5.4 | Vidéo : capture webcam avec OpenCV + compression JPEG | TODO |
-| 5.5 | Transport UDP relayé par le serveur | TODO |
+| 5.5 | Transport UDP relayé par le serveur | DONE |
 | 5.6 | Source vidéo de remplacement si la webcam est déjà utilisée (tests sur 1 PC) | TODO |
 | 5.7 | Enregistrer l'appel en base (type, statut, dateDebut, dateFin) | DONE |
 | 5.8 | Démo : appel audio/vidéo fonctionnel entre 2 clients | TODO |

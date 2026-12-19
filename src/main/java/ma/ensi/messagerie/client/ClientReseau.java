@@ -25,6 +25,7 @@ public class ClientReseau extends Thread {
     private BufferedReader in;
     private PrintWriter out;
 
+    private int idUtilisateur = 0;          // 0 tant qu'on n'est pas connecté
     private EcouteurClient ecouteur;        // l'écran à prévenir
     private boolean departVoulu = false;    // true si c'est nous qui quittons
 
@@ -39,6 +40,14 @@ public class ClientReseau extends Thread {
     /** Change l'écran à prévenir (par exemple : de l'écran de connexion à la fenêtre de chat). */
     public void setEcouteur(EcouteurClient ecouteur) {
         this.ecouteur = ecouteur;
+    }
+
+    public String getHote() {
+        return hote;
+    }
+
+    public int getIdUtilisateur() {
+        return idUtilisateur;
     }
 
     // ---- Ce que l'interface demande au serveur ----
@@ -137,7 +146,8 @@ public class ClientReseau extends Thread {
     private void traiter(Packet p) {
         switch (p.getCommande()) {
             case Protocol.LOGIN_OK:
-                ecouteur.connexionReussie(p.getInt(0), p.get(1));
+                idUtilisateur = p.getInt(0);
+                ecouteur.connexionReussie(idUtilisateur, p.get(1));
                 break;
             case Protocol.LOGIN_FAIL:
                 ecouteur.erreur(p.get(0));

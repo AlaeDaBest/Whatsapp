@@ -126,9 +126,10 @@ details p{margin:8px 0 4px}
 <div class="scroll"><table>
 <thead><tr><th>Package</th><th>Fichier</th><th>Rôle</th><th>État</th></tr></thead>
 <tbody>
-<tr><td rowspan="4"><code>serveur</code></td><td><code>ServeurMain</code></td><td>Contient <code>main</code>. Vérifie MySQL, puis démarre le serveur.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td rowspan="5"><code>serveur</code></td><td><code>ServeurMain</code></td><td>Contient <code>main</code>. Vérifie MySQL, puis démarre le serveur.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>Serveur</code></td><td>Attend les clients et crée un <code>ClientHandler</code> pour chacun.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>ClientHandler</code></td><td>Communique avec un seul client, dans son propre thread.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td><code>RelaisUDP</code></td><td>Transmet le son des appels d'un participant à l'autre.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>CallManager</code></td><td>Gère les appels : sonnerie, accepter, refuser, raccrocher.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td rowspan="4"><code>dao</code></td><td><code>UtilisateurDAO</code></td><td>Crée un utilisateur dans la base, ou le cherche par son email ou son id.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>ConversationDAO</code>, <code>MessageDAO</code></td><td>Enregistrent les conversations et les messages dans la base.</td><td><span class="tag fait">Fait</span></td></tr>
@@ -144,13 +145,17 @@ details p{margin:8px 0 4px}
 <tr><td><code>AppelView</code></td><td>Fenêtre d'un appel : ça sonne, en cours, terminé.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>BulleMessage</code></td><td>Un message affiché : à droite s'il est envoyé, à gauche s'il est reçu.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>Contact</code></td><td>Une personne de la liste : en ligne ou non, messages non lus, et sa zone de messages.</td><td><span class="tag fait">Fait</span></td></tr>
-<tr><td rowspan="2"><code>common</code></td><td><code>Protocol</code></td><td>Les noms des commandes et les ports, partagés par le client et le serveur.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td rowspan="3"><code>common</code></td><td><code>Protocol</code></td><td>Les noms des commandes et les ports, partagés par le client et le serveur.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>Packet</code></td><td>Transforme une ligne de texte en objet, et inversement.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td><code>PaquetMedia</code></td><td>Un paquet UDP : en-tête de 13 octets, puis le son ou l'image.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td rowspan="4"><code>model</code></td><td><code>Utilisateur</code></td><td>Un utilisateur : id, nom, email, mot de passe.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>Conversation</code>, <code>Message</code></td><td>Une conversation et ses participants ; un message, son expéditeur et sa date.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>Appel</code></td><td>Un appel : sa conversation, qui appelle, son type et son statut.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>Groupe</code>…</td><td>Les autres classes du diagramme de classes.</td><td><span class="tag prevu">Prévu</span></td></tr>
-<tr><td><code>media</code></td><td>à définir</td><td>Micro, webcam et envoi UDP pour les appels.</td><td><span class="tag prevu">Phase 5</span></td></tr>
+<tr><td rowspan="4"><code>media</code></td><td><code>FluxMedia</code></td><td>Le son d'un appel côté client : envoie et reçoit les paquets UDP.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td><code>Micro</code></td><td>Enregistre le micro dans un thread.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td><code>HautParleur</code></td><td>Joue le son reçu.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td>à définir</td><td>La webcam.</td><td><span class="tag prevu">Étape 5.4</span></td></tr>
 </tbody></table></div>
 <p>Au démarrage, les classes s'appellent dans cet ordre :</p>
 <pre><code>ServeurMain.main()  →  Serveur.demarrer()  →  ClientHandler.run()   (une fois par client)</code></pre>
@@ -326,6 +331,23 @@ public synchronized void demander(...) {
         &amp;&amp; !appel.estInitiateur(utilisateur);
 }</code></pre><p>Le serveur vérifie tout : seul le <strong>destinataire</strong> peut accepter ou refuser, et seulement pendant que ça sonne.</p></div>
 
+<h3>RelaisUDP : transmettre le son</h3>
+<div class="bloc"><pre><code class="java">while (true) {
+    DatagramPacket recu = new DatagramPacket(...);
+    socket.receive(recu);   // bloque
+    relayer(socket, recu);
+}</code></pre><p><strong>Un seul thread pour tous les appels.</strong> En UDP, il n'y a ni connexion ni <code>accept()</code> : tous les paquets arrivent sur le même <code>DatagramSocket</code>. C'est l'en-tête qui dit de quel appel et de quelle personne il s'agit.</p></div>
+<div class="bloc"><pre><code class="java">adresses.put(paquet.getIdUtilisateur(),
+        recu.getSocketAddress());
+
+for (int idParticipant : adresses.keySet()) {
+    SocketAddress adresse = adresses.get(idParticipant);
+    if (idParticipant != paquet.getIdUtilisateur()
+            &amp;&amp; adresse != null) {
+        envoyer(socket, recu, adresse);
+    }
+}</code></pre><p>Chaque paquet apprend au serveur l'adresse de celui qui l'envoie. Le paquet est ensuite transmis <strong>tel quel</strong> à tous les autres participants : la même boucle marchera pour une réunion à plusieurs.</p></div>
+
 <h3>Les DAO : lire et écrire dans MySQL</h3>
 <div class="bloc"><pre><code class="java">public Utilisateur trouverParEmail(String email)
         throws SQLException {
@@ -474,7 +496,7 @@ public void messageHistorique(...) {
 
 <h3>AppelView : la fenêtre d'appel</h3>
 <div class="bloc"><pre><code class="java">public void sonner(int idAppel)     // CALL_RINGING
-public void demarrer()              // CALL_START
+public void demarrer(int portUdp)   // CALL_START
 public void refuser(String raison)  // CALL_REFUSED
 public void terminer(String message)  // CALL_END</code></pre><p>Une méthode par annonce du serveur. Chacune change le texte et les boutons. <code>ChatView</code> reçoit les annonces et les transmet à la fenêtre, après avoir vérifié qu'il s'agit du bon appel.</p></div>
 <div class="bloc"><pre><code class="java">if (entrant &amp;&amp; !enCours) {
@@ -484,12 +506,32 @@ public void terminer(String message)  // CALL_END</code></pre><p>Une méthode pa
 }
 close();</code></pre><p>Refuser, annuler, raccrocher et la croix de la fenêtre passent tous par <code>quitter()</code>, qui envoie la bonne commande selon l'état de l'appel.</p></div>
 
+<h3>FluxMedia, Micro, HautParleur : le son</h3>
+<div class="bloc"><pre><code class="java">// Micro, dans son thread
+while (actif) {
+    int nbLus = ligne.read(morceau, 0, ...);
+    flux.envoyer(PaquetMedia.AUDIO, ...);
+}</code></pre><p><strong>Parler.</strong> <code>TargetDataLine</code> est le micro. <code>read()</code> bloque pendant 32 ms, le temps de remplir un morceau de 1024 octets, qui part aussitôt dans un paquet UDP.</p></div>
+<div class="bloc"><pre><code class="java">// FluxMedia, dans un autre thread
+while (actif) {
+    socket.receive(recu);
+    PaquetMedia paquet = PaquetMedia.lire(...);
+    jouer(paquet);
+}</code></pre><p><strong>Écouter.</strong> Il faut deux threads, car <code>read()</code> et <code>receive()</code> bloquent tous les deux : avec un seul, on ne pourrait pas parler et entendre en même temps.</p></div>
+<div class="bloc"><pre><code class="java">if (ligne.available() &gt;= son.length) {
+    ligne.write(son, 0, son.length);
+}</code></pre><p><code>SourceDataLine</code> est le haut-parleur. S'il a déjà 256 ms de son en attente, on jette le morceau : mieux vaut un petit trou qu'une voix de plus en plus en retard.</p></div>
+<div class="bloc"><pre><code class="java">public void arreter() {
+    actif = false;
+    socket.close();
+}</code></pre><p>À la fin de l'appel, fermer le socket <strong>débloque</strong> <code>receive()</code>, qui lève une exception. Le thread se termine et <code>finally</code> libère le micro et le haut-parleur.</p></div>
+
 <h2 id="notions">6. Les notions</h2>
 <h3>Adresse IP et port</h3>
 <p>L'adresse IP désigne la <strong>machine</strong>, le port désigne le <strong>programme</strong> sur cette machine. <code>localhost</code> veut dire « mon propre PC ».</p>
 <div class="scroll"><table><thead><tr><th>Port</th><th>Utilisé par</th></tr></thead><tbody>
 <tr><td>5000 (TCP)</td><td>Notre serveur : connexion, messages, commandes</td></tr>
-<tr><td>5001 (UDP)</td><td>Le son et l'image des appels <span class="tag prevu">Prévu</span></td></tr>
+<tr><td>5001 (UDP)</td><td>Le son des appels (l'image est prévue à l'étape 5.4)</td></tr>
 <tr><td>3308</td><td>MySQL de WAMP</td></tr></tbody></table></div>
 
 <h3>Socket et ServerSocket</h3>
@@ -581,7 +623,7 @@ close();</code></pre><p>Refuser, annuler, raccrocher et la croix de la fenêtre 
 <p>Le client de Salma traite ce <code>MSG_RECEIVE</code> comme un message normal : il affiche « 1 non lu(s) » à côté d'Alae. Si Alae est parti entre-temps, il apparaît quand même dans la liste, avec « (hors ligne) ».</p>
 
 <h3>Et un appel ?</h3>
-<p>Alae appelle Salma, qui accepte. Pour l'instant, seules les commandes passent : le son et l'image <span class="tag prevu">Étapes 5.3 à 5.5</span> utiliseront UDP.</p>
+<p>Alae appelle Salma, qui accepte. Ces commandes passent en TCP. Entre <code>CALL_START</code> et <code>CALL_END</code>, le son passe en UDP par <code>RelaisUDP</code>. L'image suivra le même chemin. <span class="tag prevu">Étape 5.4</span></p>
 <div class="scroll" id="seq5"></div>
 <p>Si Salma refuse, Alae reçoit <code>CALL_REFUSED|8|REFUSE</code>. Si elle ne répond pas, il reçoit <code>CALL_REFUSED|8|PAS_DE_REPONSE</code> après 30 secondes.</p>
 
@@ -594,7 +636,7 @@ close();</code></pre><p>Refuser, annuler, raccrocher et la croix de la fenêtre 
 <li>Cliquer sur le contact dans chaque fenêtre et discuter.</li>
 <li>Déconnecter Salma, lui écrire depuis la fenêtre d'Alae, puis reconnecter Salma : le message l'attend, compté comme non lu.</li>
 </ol>
-<p>Pour essayer un appel, choisissez un contact en ligne et cliquez sur <em>Appel audio</em> ou <em>Appel vidéo</em>. La fenêtre de l'autre propose d'accepter ou de refuser.</p>
+<p>Pour essayer un appel, choisissez un contact en ligne et cliquez sur <em>Appel audio</em> ou <em>Appel vidéo</em>. La fenêtre de l'autre propose d'accepter ou de refuser. Mettez des <strong>écouteurs</strong> : avec deux clients sur le même PC, le micro reprend le son des haut-parleurs et ça siffle (effet Larsen).</p>
 <p>Pour essayer l'inscription, cliquez sur <em>Créer un compte</em> dans l'écran de connexion. Le nouveau compte apparaît dans la table <code>utilisateur</code> de phpMyAdmin, avec son mot de passe haché.</p>
 <p>On peut aussi parler directement au serveur depuis PowerShell, pour voir les commandes du protocole. Fermez d'abord les deux fenêtres, puis collez ce mini-client :</p>
 <pre><code>$c = New-Object Net.Sockets.TcpClient("localhost", 5000)
@@ -641,6 +683,11 @@ $r.ReadLine()</code></pre>
 <details><summary>Un message peut-il être livré deux fois ?</summary><p>Non. Si Salma se connecte pendant qu'Alae lui écrit, deux threads peuvent vouloir livrer le même message. Les deux exécutent le même <code>UPDATE ... WHERE statut = 'ENVOYE'</code>, mais MySQL ne laisse qu'un seul modifier la ligne : seul celui-là envoie le message.</p></details>
 <details><summary>Comment retrouve-t-on ses conversations après une reconnexion ?</summary><p>Le client envoie <code>CONV_LIST</code>. Le serveur cherche dans <code>participant</code> les conversations privées de l'utilisateur qui ont au moins un message, avec l'autre personne de chacune. Les messages eux-mêmes sont chargés plus tard, quand on clique sur le contact.</p></details>
 <details><summary>Comment un client sait-il qui est en ligne ?</summary><p>Il ne demande rien : le serveur le prévient. À la connexion, il reçoit un <code>USER_ONLINE</code> par personne déjà connectée, puis un <code>USER_ONLINE</code> ou <code>USER_OFFLINE</code> à chaque arrivée ou départ.</p></details>
+<details><summary>Pourquoi UDP pour le son ?</summary><p>TCP renvoie ce qui est perdu et fait attendre la suite : la voix se bloquerait, puis prendrait du retard. Avec UDP, un paquet perdu fait un trou de 32 ms, presque inaudible, et la conversation continue.</p></details>
+<details><summary>Pourquoi le son passe-t-il par le serveur ?</summary><p>Les clients n'ont besoin de connaître que l'adresse du serveur. Le même code servira pour une réunion : chacun envoie son flux une seule fois, et le serveur le distribue.</p></details>
+<details><summary>À quoi sert le paquet HELLO ?</summary><p>Le serveur ne peut pas deviner l'adresse UDP d'un client. Avec <code>HELLO</code>, il la connaît dès le début, même si le client n'a pas de micro et n'envoie jamais de son.</p></details>
+<details><summary>À quoi sert le numéro dans l'en-tête ?</summary><p>UDP ne garantit pas l'ordre. Si le paquet 12 arrive après le 13, il est en retard : on l'ignore au lieu de jouer les sons dans le désordre.</p></details>
+<details><summary>Que veut dire volatile ?</summary><p>L'attribut <code>actif</code> est modifié par un thread et lu par un autre. <code>volatile</code> garantit que le deuxième voit tout de suite la nouvelle valeur.</p></details>
 <details><summary>Que se passe-t-il si deux personnes s'appellent en même temps ?</summary><p>Un seul appel est créé. Les méthodes de <code>CallManager</code> sont <code>synchronized</code> : la première demande est traitée en entier, donc la deuxième trouve les deux personnes occupées et reçoit <code>OCCUPE</code>.</p></details>
 <details><summary>Pourquoi un Timer et pas Thread.sleep(30000) ?</summary><p><code>sleep()</code> bloquerait le thread de celui qui appelle : pendant 30 secondes, il ne pourrait ni annuler, ni envoyer de message. Le <code>Timer</code> attend dans un autre thread.</p></details>
 <details><summary>Que se passe-t-il si quelqu'un ferme l'application pendant un appel ?</summary><p><code>fermer()</code> appelle <code>CallManager.deconnecter()</code>, qui fait comme si la personne raccrochait : l'autre reçoit <code>CALL_END</code> et la date de fin est enregistrée.</p></details>

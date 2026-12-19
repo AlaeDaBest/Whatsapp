@@ -26,6 +26,7 @@ public class Serveur {
     private ConversationDAO conversationDAO = new ConversationDAO();
     private MessageDAO messageDAO = new MessageDAO();
     private CallManager callManager = new CallManager(this);
+    private RelaisUDP relais = new RelaisUDP(Protocol.PORT_UDP);
 
     public Serveur(int port) {
         this.port = port;
@@ -34,6 +35,7 @@ public class Serveur {
     public void demarrer() {
         try (ServerSocket serverSocket = new ServerSocket(port)) {
             System.out.println("Serveur démarré sur le port " + port);
+            relais.start();   // le son et l'image des appels, dans un autre thread
 
             while (true) {
                 // accept() bloque jusqu'à l'arrivée d'un nouveau client
@@ -93,6 +95,10 @@ public class Serveur {
 
     public CallManager getCallManager() {
         return callManager;
+    }
+
+    public RelaisUDP getRelais() {
+        return relais;
     }
 
     /** USER_ONLINE|id|nom */

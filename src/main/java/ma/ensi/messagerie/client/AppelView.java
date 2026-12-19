@@ -3,6 +3,7 @@ package ma.ensi.messagerie.client;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
+import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -12,6 +13,7 @@ import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.util.Duration;
 import ma.ensi.messagerie.common.Protocol;
+import ma.ensi.messagerie.media.FluxMedia;
 
 /**
  * Fenêtre d'un appel. Elle change selon l'état : ça sonne, en cours, terminé.
@@ -24,8 +26,10 @@ public class AppelView extends Stage {
     private boolean entrant;    // true si c'est l'autre qui appelle
     private boolean enCours = false;
     private boolean termine = false;
+    private FluxMedia flux;     // le son de l'appel, null tant qu'il n'a pas commencé
 
     private Label etat = new Label();
+    private Label probleme = new Label();   // par exemple : micro indisponible
     private HBox boutons = new HBox();
     private int secondes = 0;
     private Timeline chrono = new Timeline(new KeyFrame(Duration.seconds(1), e -> avancerChrono()));
@@ -39,7 +43,8 @@ public class AppelView extends Stage {
         Label titre = new Label(nom);
         titre.getStyleClass().add("titre");
         boutons.getStyleClass().add("boutons");
-        VBox contenu = new VBox(titre, etat, boutons);
+        probleme.getStyleClass().add("erreur");
+        VBox contenu = new VBox(titre, etat, probleme, boutons);
         contenu.getStyleClass().add("fenetre-appel");
 
         String genre = type.equals(Protocol.VIDEO) ? "Appel vidéo" : "Appel audio";
@@ -60,7 +65,7 @@ public class AppelView extends Stage {
         initOwner(proprietaire);   // se ferme avec la fenêtre principale
 
         chrono.setCycleCount(Animation.INDEFINITE);
-        setOnHidden(e -> chrono.stop());
+        setOnHidden(e -> arreterFlux());
         setOnCloseRequest(e -> {   // la croix de la fenêtre
             e.consume();
             quitter();
@@ -76,11 +81,14 @@ public class AppelView extends Stage {
         boutons.setDisable(false);
     }
 
-    /** L'appel est accepté. */
-    public void demarrer() {
+    /** L'appel est accepté : le son passe par ce port UDP du serveur. */
+    public void demarrer(int portUdp) {
         enCours = true;
         etat.setText("00:00");
         chrono.play();
+        flux = new FluxMedia(reseau.getHote(), portUdp, idAppel, reseau.getIdUtilisateur(),
+                message -> Platform.runLater(() -> probleme.setText(message)));   // appelé par un autre thread
+        flux.start();
         boutons.setDisable(false);
         afficherBouton("Raccrocher");
     }
@@ -101,7 +109,8 @@ public class AppelView extends Stage {
     /** L'appel est fini : la fenêtre reste ouverte pour qu'on lise le message. */
     public void terminer(String message) {
         termine = true;
-        chrono.stop();
+        arreterFlux();
+        probleme.setText("");
         etat.setText(message);
         boutons.setDisable(false);
         afficherBouton("Fermer");
@@ -143,6 +152,13 @@ public class AppelView extends Stage {
         Button bouton = new Button(texte);
         bouton.setOnAction(e -> quitter());
         boutons.getChildren().setAll(bouton);
+    }
+
+    private void arreterFlux() {
+        chrono.stop();
+        if (flux != null) {
+            flux.arreter();
+        }
     }
 
     private void avancerChrono() {

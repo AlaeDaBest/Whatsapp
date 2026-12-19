@@ -276,7 +276,7 @@ public class ChatView extends BorderPane implements EcouteurClient {
     @Override
     public void appelDemarre(int idAppel, int portUdp) {
         if (estAppelActuel(idAppel)) {
-            appelView.demarrer();
+            appelView.demarrer(portUdp);
         }
     }
 

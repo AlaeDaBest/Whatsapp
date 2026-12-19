@@ -230,9 +230,14 @@ Avec `DataOutputStream` / `ByteBuffer`, les `int` sont écrits en big-endian (l'
 **Déroulement**
 1. Dès réception de `CALL_START` (ou `MEETING_STARTED`), le client envoie au serveur un paquet **HELLO**
    (type `0`, sans données). Le serveur note ainsi l'adresse IP et le port UDP de ce client.
+   Il la met aussi à jour à chaque paquet AUDIO ou VIDEO. Le HELLO n'est pas relayé.
 2. Le client envoie ensuite ses paquets AUDIO et VIDEO au serveur (port 5001).
 3. Le serveur **relaie chaque paquet tel quel** à tous les autres participants de cet `idAppel`, jamais à l'expéditeur.
 4. Le client qui reçoit un paquet sait **qui parle** grâce à `idUtilisateur`, ce qui est indispensable pour une réunion.
+
+**Paquets ignorés**
+- Par le serveur : en-tête incomplet, appel qui n'est pas `EN_COURS`, ou `idUtilisateur` qui ne participe pas à l'appel.
+- Par le client : un son dont le numéro n'est pas plus grand que celui du dernier son joué (il est en retard).
 
 **Contenu**
 
