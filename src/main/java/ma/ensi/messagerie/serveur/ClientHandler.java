@@ -118,6 +118,25 @@ public class ClientHandler extends Thread {
         } else {
             // connecter() a déjà envoyé LOGIN_OK et prévenu les autres
             System.out.println(u.getNom() + " est en ligne");
+            livrerMessagesEnAttente();
+        }
+    }
+
+    /** Après le LOGIN : envoie au client les messages arrivés pendant qu'il était hors ligne. */
+    private void livrerMessagesEnAttente() throws SQLException {
+        for (Message message : serveur.getMessageDAO().lireEnAttente(utilisateur)) {
+            livrer(message);
+        }
+    }
+
+    /**
+     * Envoie un message à ce client, une seule fois.
+     * Au moment du LOGIN, deux threads peuvent vouloir livrer le même message (celui de l'expéditeur
+     * et le nôtre) : marquerRecu() ne renvoie true qu'au premier.
+     */
+    private void livrer(Message message) throws SQLException {
+        if (serveur.getMessageDAO().marquerRecu(message, utilisateur)) {
+            envoyer(packetMessage(Protocol.MSG_RECEIVE, message));
         }
     }
 
@@ -167,11 +186,11 @@ public class ClientHandler extends Thread {
         // 3. confirmer à l'expéditeur
         envoyer(new Packet(Protocol.MSG_SENT, idMessage, idConversation, date));
 
-        // 4. transmettre aux autres participants connectés
+        // 4. transmettre aux autres participants connectés ; les autres le recevront à leur prochain LOGIN
         for (Utilisateur participant : conversation.getParticipants()) {
             ClientHandler client = serveur.trouverClient(participant.getId());
             if (client != null && participant.getId() != utilisateur.getId()) {
-                client.envoyer(packetMessage(Protocol.MSG_RECEIVE, message));
+                client.livrer(message);
             }
         }
     }

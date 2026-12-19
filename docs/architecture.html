@@ -267,9 +267,22 @@ for (Utilisateur participant : conversation.getParticipants()) {
     ClientHandler client =
             serveur.trouverClient(participant.getId());
     if (client != null &amp;&amp; ...) {
-        client.envoyer(...);   // MSG_RECEIVE
+        client.livrer(message);   // MSG_RECEIVE
     }
 }</code></pre><p>Le cœur de <code>envoyerMessage()</code>. Le serveur ne fait pas confiance au client : il vérifie d'abord. <code>trouverClient()</code> cherche dans la <code>Map</code> des connectés et renvoie <code>null</code> si la personne est hors ligne.<br><br>La boucle parcourt <strong>tous</strong> les participants : elle marchera aussi pour un groupe.</p></div>
+<div class="bloc"><pre><code class="java">private void livrerMessagesEnAttente() {
+    for (Message message : serveur.getMessageDAO()
+            .lireEnAttente(utilisateur)) {
+        livrer(message);
+    }
+}
+
+private void livrer(Message message) {
+    if (serveur.getMessageDAO()
+            .marquerRecu(message, utilisateur)) {
+        envoyer(...);   // MSG_RECEIVE
+    }
+}</code></pre><p><strong>Les messages hors ligne.</strong> À la fin de <code>login()</code>, on envoie tous les messages que l'utilisateur n'a pas encore reçus.<br><br><code>livrer()</code> sert aussi aux messages en direct. <code>marquerRecu()</code> renvoie <code>true</code> une seule fois par message et par destinataire : il n'est donc jamais envoyé deux fois.</p></div>
 <div class="bloc"><pre><code class="java">public synchronized void envoyer(Packet packet) {
     out.println(packet.toLigne());
 }</code></pre><p>Transforme le <code>Packet</code> en ligne et l'écrit au client. <code>public</code>, car le thread de Salma doit pouvoir écrire à Alae. <code>synchronized</code>, pour que deux threads n'écrivent pas en même temps.</p></div>
@@ -289,7 +302,12 @@ for (Utilisateur participant : conversation.getParticipants()) {
 ps1.executeUpdate();   // la conversation
 ...
 ps2.executeUpdate();   // ses deux participants
-con.commit();</code></pre><p>Créer une conversation demande deux <code>INSERT</code>. La <strong>transaction</strong> garantit que les deux sont enregistrés, ou aucun : jamais de conversation sans participants.</p></div>
+con.commit();</code></pre><p>Créer une conversation demande deux <code>INSERT</code>. La <strong>transaction</strong> garantit que les deux sont enregistrés, ou aucun : jamais de conversation sans participants. <code>enregistrer()</code> fait pareil pour un message et ses accusés.</p></div>
+<div class="bloc"><pre><code class="java">UPDATE accuse_message SET statut = 'RECU'
+WHERE id_message = ? AND id_destinataire = ?
+  AND statut = 'ENVOYE'
+
+return ps.executeUpdate() == 1;</code></pre><p>Le cœur de <code>marquerRecu()</code>. <code>executeUpdate()</code> renvoie le nombre de lignes modifiées : <strong>1</strong> la première fois, <strong>0</strong> ensuite, car le statut n'est plus <code>ENVOYE</code>.</p></div>
 <div class="bloc"><pre><code class="java">} catch (SQLException e) {
     System.out.println("Erreur MySQL : " + ...);
     envoyerErreur(packet, Protocol.ERREUR_SERVEUR, ...);
@@ -455,7 +473,7 @@ public void messageHistorique(...) {
 <p>Un DAO (<em>Data Access Object</em>) est une classe qui contient les requêtes SQL, comme <code>ColisDAOImpl</code> dans le CC1 blanc. Le reste du code n'écrit jamais de SQL. Grâce à cela, quand les DAO sont passés de la mémoire à MySQL, <code>ClientHandler</code> n'a presque pas changé.</p>
 
 <h3>Les tables de la base</h3>
-<p>Le script <code>sql/schema.sql</code> crée une table par classe du diagramme de classes, sauf pour l'héritage. Pour l'instant, les DAO utilisent les quatre premières.</p>
+<p>Le script <code>sql/schema.sql</code> crée une table par classe du diagramme de classes, sauf pour l'héritage. Pour l'instant, les DAO utilisent les cinq premières.</p>
 <div class="scroll"><table>
 <thead><tr><th>Table</th><th>Classe du diagramme</th><th>Contenu</th></tr></thead>
 <tbody>
@@ -483,9 +501,11 @@ public void messageHistorique(...) {
 <li>Le client d'Alae envoie la commande à <strong>son</strong> <code>ClientHandler</code>.</li>
 <li>Le serveur vérifie qu'Alae fait partie de la conversation, puis enregistre le message.</li>
 <li>Il confirme à Alae avec <code>MSG_SENT</code>.</li>
-<li>Le <code>ClientHandler</code> d'Alae appelle <code>envoyer()</code> sur celui de Salma, qui transmet à son client. C'est là que <code>synchronized</code> devient utile.</li>
+<li>Le <code>ClientHandler</code> d'Alae appelle <code>livrer()</code> sur celui de Salma, qui note le message comme reçu et le transmet à son client. C'est là que <code>synchronized</code> devient utile.</li>
 </ol>
-<p>Si Salma est hors ligne, Alae reçoit quand même <code>MSG_SENT</code> : le message est enregistré, mais pas encore livré. <span class="tag prevu">Étape 4.6</span> Salma le verra dans l'historique à sa prochaine connexion.</p>
+<p>Si Salma est hors ligne, Alae reçoit quand même <code>MSG_SENT</code> : le message est enregistré, avec le statut <code>ENVOYE</code> pour Salma dans <code>accuse_message</code>. À sa prochaine connexion, le serveur le lui envoie et le statut devient <code>RECU</code> :</p>
+<div class="scroll" id="seq4"></div>
+<p>Le client de Salma traite ce <code>MSG_RECEIVE</code> comme un message normal : il affiche « 1 non lu(s) » à côté d'Alae. Si Alae est parti entre-temps, il apparaît quand même dans la liste, avec « (hors ligne) ».</p>
 
 <h2 id="essayer">8. Essayer soi-même</h2>
 <ol>
@@ -494,6 +514,7 @@ public void messageHistorique(...) {
 <li>Lancer <code>Launcher</code> et se connecter avec <code>alae@mail.com</code> / <code>1234</code>.</li>
 <li>Lancer <code>Launcher</code> une deuxième fois et se connecter avec <code>salma@mail.com</code>. Dans IntelliJ, il faut d'abord cocher <em>Allow multiple instances</em> dans la configuration de <code>Launcher</code>.</li>
 <li>Cliquer sur le contact dans chaque fenêtre et discuter.</li>
+<li>Déconnecter Salma, lui écrire depuis la fenêtre d'Alae, puis reconnecter Salma : le message l'attend, compté comme non lu.</li>
 </ol>
 <p>On peut aussi parler directement au serveur depuis PowerShell, pour voir les commandes du protocole. Fermez d'abord les deux fenêtres, puis collez ce mini-client :</p>
 <pre><code>$c = New-Object Net.Sockets.TcpClient("localhost", 5000)
@@ -534,6 +555,8 @@ $r.ReadLine()</code></pre>
 <details><summary>Pourquoi une nouvelle connexion MySQL à chaque requête ?</summary><p>Plusieurs threads utilisent les DAO en même temps, et une connexion JDBC ne doit pas être partagée entre eux. Une grande application utiliserait un <em>pool</em> de connexions, pour les réutiliser.</p></details>
 <details><summary>Pourquoi ORDER BY id DESC, puis remettre dans l'ordre ?</summary><p>On veut les 50 <strong>derniers</strong> messages. Avec un ordre croissant, <code>LIMIT 50</code> donnerait les 50 premiers. On lit donc du plus récent au plus ancien, puis <code>messages.add(0, message)</code> remet la liste dans l'ordre chronologique.</p></details>
 <details><summary>Pourquoi envoyerHistorique() est-elle synchronized ?</summary><p>Un autre client peut écrire pendant l'envoi de l'historique. <code>envoyer()</code> utilise le même verrou : son message attend la fin de l'historique, donc l'ordre est toujours bon.</p></details>
+<details><summary>Que devient un message envoyé à quelqu'un qui est hors ligne ?</summary><p>Il est enregistré avec une ligne <code>ENVOYE</code> dans <code>accuse_message</code>. Au <code>LOGIN</code> du destinataire, le serveur cherche ses lignes <code>ENVOYE</code>, envoie les messages et passe le statut à <code>RECU</code>.</p></details>
+<details><summary>Un message peut-il être livré deux fois ?</summary><p>Non. Si Salma se connecte pendant qu'Alae lui écrit, deux threads peuvent vouloir livrer le même message. Les deux exécutent le même <code>UPDATE ... WHERE statut = 'ENVOYE'</code>, mais MySQL ne laisse qu'un seul modifier la ligne : seul celui-là envoie le message.</p></details>
 <details><summary>Comment un client sait-il qui est en ligne ?</summary><p>Il ne demande rien : le serveur le prévient. À la connexion, il reçoit un <code>USER_ONLINE</code> par personne déjà connectée, puis un <code>USER_ONLINE</code> ou <code>USER_OFFLINE</code> à chaque arrivée ou départ.</p></details>
 <details><summary>Pourquoi un thread de lecture côté client aussi ?</summary><p>Le serveur peut envoyer une ligne à tout moment, et <code>readLine()</code> bloque en l'attendant. Dans le thread JavaFX, cela figerait la fenêtre.</p></details>
 <details><summary>À quoi sert Platform.runLater() ?</summary><p>À faire exécuter du code par le thread JavaFX, le seul qui a le droit de modifier l'interface. Les traitements s'exécutent un par un, dans l'ordre d'arrivée.</p></details>
@@ -615,9 +638,12 @@ sequence('seq1', 'Séquence : un client se connecte, envoie LOGIN, reçoit LOGIN
 sequence('seq3', 'Séquence : Salma se connecte alors qu\'Alae est déjà en ligne',
   ['Client Alae', ':Serveur', ':ClientHandler (Salma)', 'Client Salma'],
   [[3, 2, 'LOGIN|salma@mail…|1234'], [2, 1, 'connecter(salma, this)'], [1, 3, 'LOGIN_OK|2|Salma', 1], [1, 3, 'USER_ONLINE|1|Alae', 1], [1, 0, 'USER_ONLINE|2|Salma', 1]]);
+sequence('seq4', 'Séquence : Salma se reconnecte et reçoit un message en attente',
+  ['Client Salma', ':ClientHandler (Salma)', ':MessageDAO'],
+  [[0, 1, 'LOGIN|salma@mail.com|1234'], [1, 0, 'LOGIN_OK|2|Salma', 1], [1, 2, 'lireEnAttente(salma)'], [2, 1, 'les messages ENVOYE', 1], [1, 2, 'marquerRecu(message, salma)'], [2, 1, 'true', 1], [1, 0, 'MSG_RECEIVE|31|1|1|Alae|...', 1]]);
 sequence('seq2', 'Séquence : Alae envoie un message à Salma',
   ['Client Alae', ':ClientHandler (Alae)', ':MessageDAO', ':ClientHandler (Salma)', 'Client Salma'],
-  [[0, 1, 'MSG_SEND|1|Salut'], [1, 1, 'vérifier le participant'], [1, 2, 'enregistrer(message)'], [2, 1, 'id du message = 1', 1], [1, 0, 'MSG_SENT|1|1|…', 1], [1, 3, 'envoyer(…)'], [3, 4, 'MSG_RECEIVE|1|1|…']]);
+  [[0, 1, 'MSG_SEND|1|Salut'], [1, 1, 'vérifier le participant'], [1, 2, 'enregistrer(message)'], [2, 1, 'id du message = 1', 1], [1, 0, 'MSG_SENT|1|1|…', 1], [1, 3, 'livrer(message)'], [3, 4, 'MSG_RECEIVE|1|1|…']]);
 </script>
 </body>
 </html>

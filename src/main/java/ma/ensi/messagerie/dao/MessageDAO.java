@@ -18,21 +18,74 @@ import java.util.List;
  */
 public class MessageDAO {
 
-    /** Enregistre le message et lui donne son id. */
+    /** Enregistre le message et lui donne son id. Il est noté 'ENVOYE' pour chaque destinataire. */
     public void enregistrer(Message message) throws SQLException {
-        String sql = "INSERT INTO message (id_conversation, id_expediteur, contenu, date_envoi) VALUES (?, ?, ?, ?)";
-        try (Connection con = ConnexionBD.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
-            ps.setInt(1, message.getConversation().getId());
-            ps.setInt(2, message.getExpediteur().getId());
-            ps.setString(3, message.getContenu());
-            ps.setObject(4, message.getDateEnvoi());
-            ps.executeUpdate();
+        String sqlMessage = "INSERT INTO message (id_conversation, id_expediteur, contenu, date_envoi) VALUES (?, ?, ?, ?)";
+        String sqlAccuse = "INSERT INTO accuse_message (id_message, id_destinataire) VALUES (?, ?)";   // statut 'ENVOYE' par défaut
 
-            ResultSet cles = ps.getGeneratedKeys();   // l'id choisi par MySQL (AUTO_INCREMENT)
+        try (Connection con = ConnexionBD.getConnection();
+             PreparedStatement ps1 = con.prepareStatement(sqlMessage, Statement.RETURN_GENERATED_KEYS);
+             PreparedStatement ps2 = con.prepareStatement(sqlAccuse)) {
+
+            con.setAutoCommit(false);   // transaction : le message et ses accusés, ou rien
+
+            ps1.setInt(1, message.getConversation().getId());
+            ps1.setInt(2, message.getExpediteur().getId());
+            ps1.setString(3, message.getContenu());
+            ps1.setObject(4, message.getDateEnvoi());
+            ps1.executeUpdate();
+
+            ResultSet cles = ps1.getGeneratedKeys();   // l'id choisi par MySQL (AUTO_INCREMENT)
             cles.next();
             message.setId(cles.getInt(1));
+
+            for (Utilisateur participant : message.getConversation().getParticipants()) {
+                if (participant.getId() != message.getExpediteur().getId()) {
+                    ps2.setInt(1, message.getId());
+                    ps2.setInt(2, participant.getId());
+                    ps2.executeUpdate();
+                }
+            }
+
+            con.commit();
         }
+    }
+
+    /**
+     * Note que ce destinataire a reçu le message : 'ENVOYE' devient 'RECU'.
+     * Renvoie false si c'était déjà fait : il ne faut pas lui envoyer le message une deuxième fois.
+     */
+    public boolean marquerRecu(Message message, Utilisateur destinataire) throws SQLException {
+        String sql = "UPDATE accuse_message SET statut = 'RECU', date_maj = NOW()"
+                + " WHERE id_message = ? AND id_destinataire = ? AND statut = 'ENVOYE'";
+        try (Connection con = ConnexionBD.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, message.getId());
+            ps.setInt(2, destinataire.getId());
+            return ps.executeUpdate() == 1;   // le nombre de lignes modifiées
+        }
+    }
+
+    /** Renvoie les messages que cet utilisateur n'a pas encore reçus, du plus ancien au plus récent. */
+    public List<Message> lireEnAttente(Utilisateur destinataire) throws SQLException {
+        String sql = "SELECT m.id, m.id_conversation, m.contenu, m.date_envoi, u.id AS id_expediteur, u.nom, u.email, u.mdp"
+                + " FROM accuse_message a"
+                + " JOIN message m ON m.id = a.id_message"
+                + " JOIN utilisateur u ON u.id = m.id_expediteur"
+                + " WHERE a.id_destinataire = ? AND a.statut = 'ENVOYE' AND m.est_supprime = FALSE"
+                + " ORDER BY m.id";
+        List<Message> messages = new ArrayList<>();
+        try (Connection con = ConnexionBD.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, destinataire.getId());
+            ResultSet rs = ps.executeQuery();
+            while (rs.next()) {
+                // seul l'id de la conversation sert à la livraison : pas besoin de ses participants
+                Conversation conversation = new Conversation(rs.getInt("id_conversation"), List.of());
+                messages.add(lireMessage(rs, conversation));
+            }
+        }
+        return messages;
     }
 
     /** Renvoie les derniers messages d'une conversation, du plus ancien au plus récent. */
@@ -49,13 +102,18 @@ public class MessageDAO {
             ps.setInt(2, nombreMax);
             ResultSet rs = ps.executeQuery();
             while (rs.next()) {
-                Utilisateur expediteur = new Utilisateur(rs.getInt("id_expediteur"), rs.getString("nom"),
-                        rs.getString("email"), rs.getString("mdp"));
-                Message message = new Message(rs.getInt("id"), conversation, expediteur,
-                        rs.getString("contenu"), rs.getObject("date_envoi", LocalDateTime.class));
-                messages.add(0, message);   // au début de la liste : on remet dans l'ordre chronologique
+                // au début de la liste : on remet dans l'ordre chronologique
+                messages.add(0, lireMessage(rs, conversation));
             }
         }
         return messages;
+    }
+
+    /** Transforme la ligne actuelle du résultat en Message. */
+    private Message lireMessage(ResultSet rs, Conversation conversation) throws SQLException {
+        Utilisateur expediteur = new Utilisateur(rs.getInt("id_expediteur"), rs.getString("nom"),
+                rs.getString("email"), rs.getString("mdp"));
+        return new Message(rs.getInt("id"), conversation, expediteur,
+                rs.getString("contenu"), rs.getObject("date_envoi", LocalDateTime.class));
     }
 }

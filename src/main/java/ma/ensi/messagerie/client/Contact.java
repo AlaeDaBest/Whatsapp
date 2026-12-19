@@ -9,7 +9,7 @@ public class Contact {
 
     private int id;
     private String nom;
-    private boolean enLigne = true;
+    private boolean enLigne = false;  // devient true avec USER_ONLINE
     private int idConversation = 0;   // 0 tant que la conversation n'est pas ouverte
     private int nonLus = 0;
     private boolean historiqueCharge = false;   // true quand les anciens messages sont affichés

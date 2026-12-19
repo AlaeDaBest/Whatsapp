@@ -80,7 +80,7 @@
 | 4.3 | DAO : `UtilisateurDAO`, `ConversationDAO`, `MessageDAO` | DONE |
 | 4.4 | Mots de passe hachés (jBCrypt) | DONE |
 | 4.5 | Historique des conversations chargé à l'ouverture | DONE |
-| 4.6 | Messages hors ligne livrés à la reconnexion | TODO |
+| 4.6 | Messages hors ligne livrés à la reconnexion | DONE |
 | 4.7 | Inscription : `REGISTER` côté serveur + écran d'inscription | TODO |
 
 ## 5. Appels audio / vidéo 1-1 → Livrable V1

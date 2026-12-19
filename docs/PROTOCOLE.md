@@ -93,7 +93,7 @@ Toute autre commande reçoit `ERROR|<commande>|NON_CONNECTE|...`.
 | `REGISTER_OK` | S → C | idUtilisateur | — |
 | `REGISTER_FAIL` | S → C | raison : `EMAIL_EXISTE`, `CHAMPS_INVALIDES` | — |
 | `LOGIN` | C → S | email, motDePasse | `LOGIN_OK` ou `LOGIN_FAIL` |
-| `LOGIN_OK` | S → C | idUtilisateur, nom | puis la liste des connectés (`USER_ONLINE`, voir §3) |
+| `LOGIN_OK` | S → C | idUtilisateur, nom | puis la liste des connectés (`USER_ONLINE`, voir §3), puis les messages en attente (`MSG_RECEIVE`, voir §4) |
 | `LOGIN_FAIL` | S → C | raison : `IDENTIFIANTS_INCORRECTS`, `DEJA_CONNECTE` | — |
 | `LOGOUT` | C → S | — | le serveur ferme la connexion et prévient les autres (`USER_OFFLINE`) |
 
@@ -154,7 +154,15 @@ Ouvrir une conversation avec soi-même est refusé (`ERROR|CONV_OPEN|FORMAT_INVA
 2. **Enregistrer** le message en base (`MessageDAO`), ce qui donne `idMessage` et `dateEnvoi`.
 3. Envoyer `MSG_SENT` à l'expéditeur.
 4. Envoyer `MSG_RECEIVE` à chaque autre participant **connecté**.
-   Les participants hors ligne le verront dans l'historique à leur prochaine connexion.
+   Les participants hors ligne le recevront à leur prochaine connexion.
+
+**Messages hors ligne**
+- À l'enregistrement, le serveur crée une ligne `accuse_message` par destinataire, avec le statut `ENVOYE`.
+- Quand il envoie `MSG_RECEIVE` à un destinataire, le statut devient `RECU`.
+- Après `LOGIN_OK` et les `USER_ONLINE`, il envoie un `MSG_RECEIVE` pour chaque message encore `ENVOYE`,
+  du plus ancien au plus récent. L'expéditeur peut être hors ligne : le client l'ajoute alors à sa liste.
+- Un `MSG_RECEIVE` n'est envoyé qu'une fois par destinataire. Un message écrit pendant la connexion
+  peut arriver avant un plus ancien : c'est l'historique qui donne l'ordre d'affichage.
 
 ### Historique
 
