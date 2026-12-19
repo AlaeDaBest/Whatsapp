@@ -29,6 +29,19 @@ Le script crée les tables et trois comptes de test (mot de passe `1234`).
 
 Dans IntelliJ : ouvrir le dossier `messagerie` (projet Maven), puis lancer `ServeurMain` ou `Launcher`.
 
+## Sur plusieurs PC
+
+Un seul PC fait tourner MySQL et le serveur. Les autres n'ont besoin que du client.
+
+1. Relier tous les PC au **même réseau**. Le Wi-Fi de l'école peut empêcher les PC de se voir :
+   dans ce cas, utiliser le partage de connexion d'un téléphone.
+2. Sur le PC serveur, lancer `ServeurMain` : la console affiche ses adresses IP. Choisir celle de la carte
+   Wi-Fi ou Ethernet, pas celle d'une carte virtuelle (VMware, WSL, VirtualBox…).
+3. Si le pare-feu Windows le demande, autoriser Java. Le serveur utilise les ports **5000 (TCP)** et **5001 (UDP)**.
+4. Sur chaque client, saisir cette adresse dans le champ **Serveur** de l'écran de connexion.
+
+Si les messages passent mais pas le son ni l'image, c'est le port UDP 5001 qui est bloqué par le pare-feu.
+
 ## Structure
 
 ```

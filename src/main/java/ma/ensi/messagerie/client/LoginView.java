@@ -10,7 +10,7 @@ import javafx.scene.layout.VBox;
 import ma.ensi.messagerie.common.Protocol;
 
 /**
- * Écran de connexion : email, mot de passe et bouton.
+ * Écran de connexion : email, mot de passe, adresse du serveur et bouton.
  */
 public class LoginView extends StackPane implements EcouteurClient {
 
@@ -19,6 +19,7 @@ public class LoginView extends StackPane implements EcouteurClient {
 
     private TextField champEmail = new TextField();
     private PasswordField champMdp = new PasswordField();
+    private TextField champServeur = new TextField();
     private Label erreur = new Label();
     private Button bouton = new Button("Se connecter");
     private Hyperlink lien = new Hyperlink("Créer un compte");
@@ -37,10 +38,16 @@ public class LoginView extends StackPane implements EcouteurClient {
         bouton.getStyleClass().add("bouton-principal");
         bouton.setDefaultButton(true);   // la touche Entrée clique sur ce bouton
         bouton.setOnAction(e -> seConnecter());
-        lien.setOnAction(e -> app.afficherInscription(this.reseau));
+        lien.setOnAction(e -> {
+            app.setHote(champServeur.getText());
+            app.afficherInscription(this.reseau);
+        });
+
+        champServeur.setText(app.getHote());
+        champServeur.setDisable(reseau != null);   // déjà relié : on ne change plus de serveur
 
         VBox formulaire = new VBox(titre, new Label("Email"), champEmail,
-                new Label("Mot de passe"), champMdp, erreur, bouton, lien);
+                new Label("Mot de passe"), champMdp, new Label("Serveur"), champServeur, erreur, bouton, lien);
         formulaire.getStyleClass().add("formulaire");
         getChildren().add(formulaire);
     }
@@ -56,7 +63,9 @@ public class LoginView extends StackPane implements EcouteurClient {
         lien.setDisable(true);
 
         if (reseau == null) {
-            reseau = new ClientReseau("localhost", Protocol.PORT_TCP, this);
+            app.setHote(champServeur.getText());
+            champServeur.setDisable(true);
+            reseau = new ClientReseau(app.getHote(), Protocol.PORT_TCP, this);
             reseau.start();        // la suite est dans connexionOuverte()
         } else {
             envoyerIdentifiants(); // déjà relié au serveur : deuxième essai
@@ -83,7 +92,8 @@ public class LoginView extends StackPane implements EcouteurClient {
     @Override
     public void serveurIntrouvable() {
         reseau = null;
-        afficherErreur("Serveur introuvable. Vérifiez qu'il est démarré, puis réessayez.");
+        champServeur.setDisable(false);
+        afficherErreur("Serveur introuvable à l'adresse " + app.getHote());
     }
 
     @Override
@@ -105,6 +115,7 @@ public class LoginView extends StackPane implements EcouteurClient {
     @Override
     public void connexionPerdue() {
         reseau = null;
+        champServeur.setDisable(false);
         afficherErreur("Connexion perdue avec le serveur");
     }
 }

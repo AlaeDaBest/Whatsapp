@@ -11,6 +11,7 @@ public class ClientApp extends Application {
 
     private Scene scene;
     private ClientReseau reseau;   // null tant que l'utilisateur n'est pas connecté
+    private String hote = "localhost";   // l'adresse du serveur ; localhost : sur ce PC
 
     @Override
     public void start(Stage stage) {
@@ -58,6 +59,15 @@ public class ClientApp extends Application {
             reseau.setEcouteur(login);
         }
         scene.setRoot(login);
+    }
+
+    public String getHote() {
+        return hote;
+    }
+
+    /** Retient l'adresse saisie dans l'écran de connexion. Si elle est vide : ce PC. */
+    public void setHote(String hote) {
+        this.hote = hote.isBlank() ? "localhost" : hote.trim();
     }
 
     /** Affiche la fenêtre principale, qui devient l'écouteur du réseau. */

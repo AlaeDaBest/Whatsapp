@@ -139,7 +139,7 @@ details p{margin:8px 0 4px}
 <tr><td><code>ClientReseau</code></td><td>Envoie les commandes au serveur et lit les réponses dans un thread.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>EcouteurClient</code></td><td>Interface : ce que <code>ClientReseau</code> annonce aux écrans.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>ClientApp</code></td><td>La fenêtre JavaFX. Passe d'un écran à l'autre.</td><td><span class="tag fait">Fait</span></td></tr>
-<tr><td><code>LoginView</code></td><td>Écran de connexion : email, mot de passe, messages d'erreur.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td><code>LoginView</code></td><td>Écran de connexion : email, mot de passe, adresse du serveur, messages d'erreur.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>InscriptionView</code></td><td>Écran d'inscription : nom, email, mot de passe et confirmation.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>ChatView</code></td><td>Fenêtre principale : liste des contacts et conversation.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>AppelView</code></td><td>Fenêtre d'un appel : ça sonne, en cours, terminé.</td><td><span class="tag fait">Fait</span></td></tr>
@@ -417,7 +417,7 @@ p.toLigne();       // MSG_SEND|5|10\p20</code></pre><p><strong>Envoi.</strong> <
 
 private void seConnecter() {
     ...
-    reseau = new ClientReseau("localhost", ..., this);
+    reseau = new ClientReseau(app.getHote(), ..., this);
     reseau.start();
 }</code></pre><p>Au clic, on lance <code>ClientReseau</code> et on rend la main tout de suite : la fenêtre ne se fige pas, même si le serveur met du temps à répondre. <code>this</code> : c'est cet écran qui sera prévenu.</p></div>
 <div class="bloc"><pre><code class="java">public void connexionOuverte() {
@@ -554,7 +554,7 @@ while (actif) {
 
 <h2 id="notions">6. Les notions</h2>
 <h3>Adresse IP et port</h3>
-<p>L'adresse IP désigne la <strong>machine</strong>, le port désigne le <strong>programme</strong> sur cette machine. <code>localhost</code> veut dire « mon propre PC ».</p>
+<p>L'adresse IP désigne la <strong>machine</strong>, le port désigne le <strong>programme</strong> sur cette machine. <code>localhost</code> veut dire « mon propre PC ». Pour joindre le serveur depuis un autre PC, on saisit son adresse IP (par exemple <code>192.168.1.20</code>) dans l'écran de connexion.</p>
 <div class="scroll"><table><thead><tr><th>Port</th><th>Utilisé par</th></tr></thead><tbody>
 <tr><td>5000 (TCP)</td><td>Notre serveur : connexion, messages, commandes</td></tr>
 <tr><td>5001 (UDP)</td><td>Le son et l'image des appels</td></tr>
@@ -692,6 +692,7 @@ $r.ReadLine()</code></pre>
 <p>Essayez de répondre avant d'ouvrir.</p>
 <details><summary>Pourquoi un thread par client ?</summary><p>Parce que <code>readLine()</code> bloque. Avec un seul thread, attendre le message d'un client empêcherait de servir les autres et d'en accepter de nouveaux.</p></details>
 <details><summary>Quelle est la différence entre Socket et ServerSocket ?</summary><p><code>ServerSocket</code> attend les connexions. <code>Socket</code> sert à échanger des données avec un client précis ; c'est <code>accept()</code> qui le fournit.</p></details>
+<details><summary>Que faut-il pour utiliser l'application sur plusieurs PC ?</summary><p>Être sur le même réseau, saisir l'adresse IP du serveur, et autoriser ses ports 5000 (TCP) et 5001 (UDP) dans le pare-feu. Les clients n'ont besoin ni de MySQL, ni de l'adresse des autres clients : tout passe par le serveur.</p></details>
 <details><summary>Pourquoi start() et pas run() ?</summary><p><code>start()</code> crée un nouveau thread qui exécute <code>run()</code>. Appeler <code>run()</code> directement l'exécuterait dans le thread du serveur, qui resterait bloqué.</p></details>
 <details><summary>Quelle est la différence entre LOGOUT et fermer la fenêtre ?</summary><p>Avec <code>LOGOUT</code>, le client annonce son départ. Sinon, le serveur le découvre quand la connexion se ferme. Le résultat est le même : tout passe par <code>fermer()</code>, qui libère le compte et prévient les autres.</p></details>
 <details><summary>Que se passe-t-il si un client ferme brutalement ?</summary><p>En général, <code>readLine()</code> lève une <code>IOException</code> dans le thread de ce client. Elle est attrapée, <code>finally</code> ferme le socket, et les autres threads continuent.</p></details>

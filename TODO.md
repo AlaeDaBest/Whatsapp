@@ -97,6 +97,7 @@
 | 5.7 | Enregistrer l'appel en base (type, statut, dateDebut, dateFin) | DONE |
 | 5.8 | Démo : appel audio/vidéo fonctionnel entre 2 clients | TODO |
 | 5.9 | Captures d'écran V1 pour le rapport | TODO |
+| 5.10 | Choisir l'adresse du serveur dans l'écran de connexion (démo sur plusieurs PC) | DONE |
 
 ## 6. Groupes
 

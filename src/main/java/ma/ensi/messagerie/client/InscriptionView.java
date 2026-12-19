@@ -62,7 +62,7 @@ public class InscriptionView extends StackPane implements EcouteurClient {
         formulaire.setDisable(true);   // on ne change rien pendant l'attente
 
         if (reseau == null) {
-            reseau = new ClientReseau("localhost", Protocol.PORT_TCP, this);
+            reseau = new ClientReseau(app.getHote(), Protocol.PORT_TCP, this);
             reseau.start();            // la suite est dans connexionOuverte()
         } else {
             envoyerInscription();      // déjà relié au serveur
@@ -88,7 +88,7 @@ public class InscriptionView extends StackPane implements EcouteurClient {
     @Override
     public void serveurIntrouvable() {
         reseau = null;
-        afficherErreur("Serveur introuvable. Vérifiez qu'il est démarré, puis réessayez.");
+        afficherErreur("Serveur introuvable à l'adresse " + app.getHote());
     }
 
     /** Le compte existe : on se connecte avec, comme depuis l'écran de connexion. */
