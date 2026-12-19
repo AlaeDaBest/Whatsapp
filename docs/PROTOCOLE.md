@@ -238,6 +238,7 @@ Avec `DataOutputStream` / `ByteBuffer`, les `int` sont écrits en big-endian (l'
 **Paquets ignorés**
 - Par le serveur : en-tête incomplet, appel qui n'est pas `EN_COURS`, ou `idUtilisateur` qui ne participe pas à l'appel.
 - Par le client : un son dont le numéro n'est pas plus grand que celui du dernier son joué (il est en retard).
+  Même règle pour les images.
 
 **Contenu**
 

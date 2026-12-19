@@ -129,7 +129,7 @@ details p{margin:8px 0 4px}
 <tr><td rowspan="5"><code>serveur</code></td><td><code>ServeurMain</code></td><td>Contient <code>main</code>. Vérifie MySQL, puis démarre le serveur.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>Serveur</code></td><td>Attend les clients et crée un <code>ClientHandler</code> pour chacun.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>ClientHandler</code></td><td>Communique avec un seul client, dans son propre thread.</td><td><span class="tag fait">Fait</span></td></tr>
-<tr><td><code>RelaisUDP</code></td><td>Transmet le son des appels d'un participant à l'autre.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td><code>RelaisUDP</code></td><td>Transmet le son et l'image des appels d'un participant à l'autre.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>CallManager</code></td><td>Gère les appels : sonnerie, accepter, refuser, raccrocher.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td rowspan="4"><code>dao</code></td><td><code>UtilisateurDAO</code></td><td>Crée un utilisateur dans la base, ou le cherche par son email ou son id.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>ConversationDAO</code>, <code>MessageDAO</code></td><td>Enregistrent les conversations et les messages dans la base.</td><td><span class="tag fait">Fait</span></td></tr>
@@ -152,10 +152,12 @@ details p{margin:8px 0 4px}
 <tr><td><code>Conversation</code>, <code>Message</code></td><td>Une conversation et ses participants ; un message, son expéditeur et sa date.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>Appel</code></td><td>Un appel : sa conversation, qui appelle, son type et son statut.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>Groupe</code>…</td><td>Les autres classes du diagramme de classes.</td><td><span class="tag prevu">Prévu</span></td></tr>
-<tr><td rowspan="4"><code>media</code></td><td><code>FluxMedia</code></td><td>Le son d'un appel côté client : envoie et reçoit les paquets UDP.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td rowspan="6"><code>media</code></td><td><code>FluxMedia</code></td><td>Le son et l'image d'un appel côté client : envoie et reçoit les paquets UDP.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>Micro</code></td><td>Enregistre le micro dans un thread.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>HautParleur</code></td><td>Joue le son reçu.</td><td><span class="tag fait">Fait</span></td></tr>
-<tr><td>à définir</td><td>La webcam.</td><td><span class="tag prevu">Étape 5.4</span></td></tr>
+<tr><td><code>Camera</code></td><td>Lit les images, les compresse en JPEG et les envoie, dans un thread.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td><code>SourceVideo</code>, <code>Webcam</code>, <code>VideoDeTest</code></td><td>Une interface et ses deux versions : la vraie webcam ou une image de test.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td><code>EcouteurMedia</code></td><td>Interface : ce que <code>FluxMedia</code> annonce à la fenêtre d'appel.</td><td><span class="tag fait">Fait</span></td></tr>
 </tbody></table></div>
 <p>Au démarrage, les classes s'appellent dans cet ordre :</p>
 <pre><code>ServeurMain.main()  →  Serveur.demarrer()  →  ClientHandler.run()   (une fois par client)</code></pre>
@@ -331,7 +333,7 @@ public synchronized void demander(...) {
         &amp;&amp; !appel.estInitiateur(utilisateur);
 }</code></pre><p>Le serveur vérifie tout : seul le <strong>destinataire</strong> peut accepter ou refuser, et seulement pendant que ça sonne.</p></div>
 
-<h3>RelaisUDP : transmettre le son</h3>
+<h3>RelaisUDP : transmettre le son et l'image</h3>
 <div class="bloc"><pre><code class="java">while (true) {
     DatagramPacket recu = new DatagramPacket(...);
     socket.receive(recu);   // bloque
@@ -524,14 +526,38 @@ while (actif) {
 <div class="bloc"><pre><code class="java">public void arreter() {
     actif = false;
     socket.close();
-}</code></pre><p>À la fin de l'appel, fermer le socket <strong>débloque</strong> <code>receive()</code>, qui lève une exception. Le thread se termine et <code>finally</code> libère le micro et le haut-parleur.</p></div>
+}</code></pre><p>À la fin de l'appel, fermer le socket <strong>débloque</strong> <code>receive()</code>, qui lève une exception. Le thread se termine et <code>finally</code> libère le micro, le haut-parleur et la webcam.</p></div>
+
+<h3>Camera : l'image</h3>
+<div class="bloc"><pre><code class="java">while (actif) {
+    Mat image = source.lire();
+    byte[] jpeg = compresser(image);
+    if (jpeg.length &lt;= TAILLE_MAX) {
+        flux.envoyerImage(jpeg);
+    }
+    Thread.sleep(PAUSE);
+}</code></pre><p>Une vidéo est une suite d'images. <code>Mat</code> est une image dans OpenCV. Sans compression, elle pèse 230 Ko et ne tient pas dans un paquet UDP (64 Ko au maximum) ; en JPEG, elle fait environ 10 Ko.</p></div>
+<div class="bloc"><pre><code class="java">private SourceVideo ouvrirSource() {
+    try {
+        return new Webcam();
+    } catch (IOException e) {
+        flux.signaler(...);
+        return new VideoDeTest();
+    }
+}</code></pre><p><strong>Polymorphisme.</strong> <code>Webcam</code> et <code>VideoDeTest</code> implémentent <code>SourceVideo</code>. La boucle appelle <code>source.lire()</code> sans savoir laquelle est utilisée. Avec deux clients sur un PC, le premier prend la webcam et le second envoie l'image de test.</p></div>
+<div class="bloc"><pre><code class="java">public void imageRecue(int idUtilisateur, byte[] jpeg) {
+    Image image = new Image(
+            new ByteArrayInputStream(jpeg));
+    Platform.runLater(() -&gt;
+            imageAutre.setImage(image));
+}</code></pre><p>Dans <code>AppelView</code>. L'image est décompressée dans le thread du réseau, puis seul l'affichage est confié au thread JavaFX : la fenêtre reste fluide.</p></div>
 
 <h2 id="notions">6. Les notions</h2>
 <h3>Adresse IP et port</h3>
 <p>L'adresse IP désigne la <strong>machine</strong>, le port désigne le <strong>programme</strong> sur cette machine. <code>localhost</code> veut dire « mon propre PC ».</p>
 <div class="scroll"><table><thead><tr><th>Port</th><th>Utilisé par</th></tr></thead><tbody>
 <tr><td>5000 (TCP)</td><td>Notre serveur : connexion, messages, commandes</td></tr>
-<tr><td>5001 (UDP)</td><td>Le son des appels (l'image est prévue à l'étape 5.4)</td></tr>
+<tr><td>5001 (UDP)</td><td>Le son et l'image des appels</td></tr>
 <tr><td>3308</td><td>MySQL de WAMP</td></tr></tbody></table></div>
 
 <h3>Socket et ServerSocket</h3>
@@ -623,7 +649,7 @@ while (actif) {
 <p>Le client de Salma traite ce <code>MSG_RECEIVE</code> comme un message normal : il affiche « 1 non lu(s) » à côté d'Alae. Si Alae est parti entre-temps, il apparaît quand même dans la liste, avec « (hors ligne) ».</p>
 
 <h3>Et un appel ?</h3>
-<p>Alae appelle Salma, qui accepte. Ces commandes passent en TCP. Entre <code>CALL_START</code> et <code>CALL_END</code>, le son passe en UDP par <code>RelaisUDP</code>. L'image suivra le même chemin. <span class="tag prevu">Étape 5.4</span></p>
+<p>Alae appelle Salma, qui accepte. Ces commandes passent en TCP. Entre <code>CALL_START</code> et <code>CALL_END</code>, le son et l'image passent en UDP par <code>RelaisUDP</code>.</p>
 <div class="scroll" id="seq5"></div>
 <p>Si Salma refuse, Alae reçoit <code>CALL_REFUSED|8|REFUSE</code>. Si elle ne répond pas, il reçoit <code>CALL_REFUSED|8|PAS_DE_REPONSE</code> après 30 secondes.</p>
 
@@ -687,6 +713,9 @@ $r.ReadLine()</code></pre>
 <details><summary>Pourquoi le son passe-t-il par le serveur ?</summary><p>Les clients n'ont besoin de connaître que l'adresse du serveur. Le même code servira pour une réunion : chacun envoie son flux une seule fois, et le serveur le distribue.</p></details>
 <details><summary>À quoi sert le paquet HELLO ?</summary><p>Le serveur ne peut pas deviner l'adresse UDP d'un client. Avec <code>HELLO</code>, il la connaît dès le début, même si le client n'a pas de micro et n'envoie jamais de son.</p></details>
 <details><summary>À quoi sert le numéro dans l'en-tête ?</summary><p>UDP ne garantit pas l'ordre. Si le paquet 12 arrive après le 13, il est en retard : on l'ignore au lieu de jouer les sons dans le désordre.</p></details>
+<details><summary>Pourquoi du JPEG, et pas une vraie vidéo compressée (H.264) ?</summary><p>Chaque JPEG est une image complète : si un paquet se perd, la suivante s'affiche quand même. En H.264, une image dépend des précédentes, donc c'est plus léger mais beaucoup plus compliqué à gérer.</p></details>
+<details><summary>Pourquoi un verrou sur un fichier pour charger OpenCV ?</summary><p>Avec deux clients sur le même PC, ce sont deux <strong>programmes</strong> différents. <code>synchronized</code> ne protège qu'entre les threads d'un même programme. <code>FileChannel.lock()</code> fait la même chose entre programmes : le deuxième attend que le premier ait fini.</p></details>
+<details><summary>Combien de threads pendant un appel vidéo ?</summary><p>Côté client, cinq : JavaFX, la lecture TCP (<code>ClientReseau</code>), la réception UDP (<code>FluxMedia</code>), le micro et la caméra. Chacun attend quelque chose de différent sans bloquer les autres.</p></details>
 <details><summary>Que veut dire volatile ?</summary><p>L'attribut <code>actif</code> est modifié par un thread et lu par un autre. <code>volatile</code> garantit que le deuxième voit tout de suite la nouvelle valeur.</p></details>
 <details><summary>Que se passe-t-il si deux personnes s'appellent en même temps ?</summary><p>Un seul appel est créé. Les méthodes de <code>CallManager</code> sont <code>synchronized</code> : la première demande est traitée en entier, donc la deuxième trouve les deux personnes occupées et reçoit <code>OCCUPE</code>.</p></details>
 <details><summary>Pourquoi un Timer et pas Thread.sleep(30000) ?</summary><p><code>sleep()</code> bloquerait le thread de celui qui appelle : pendant 30 secondes, il ne pourrait ni annuler, ni envoyer de message. Le <code>Timer</code> attend dans un autre thread.</p></details>

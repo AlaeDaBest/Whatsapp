@@ -104,10 +104,16 @@
 }
 
 .fenetre-appel {
-    -fx-pref-width: 340px;
+    -fx-min-width: 340px;
     -fx-padding: 32px 24px;
     -fx-spacing: 12px;
     -fx-alignment: center;
+}
+
+.zone-video {
+    -fx-min-width: 480px;
+    -fx-min-height: 360px;
+    -fx-background-color: black;
 }
 
 .fenetre-appel .boutons {
