@@ -119,7 +119,7 @@ details p{margin:8px 0 4px}
 <path d="M654 83H824V197" fill="none" stroke="#0b6b4b" stroke-width="2" marker-end="url(#m)"/><text x="664" y="74" font-size="13.5" fill="#0b6b4b">ServeurMain vérifie au démarrage</text>
 </svg>
 </div>
-<p>Côté client, <code>ClientReseau</code> communique avec le serveur. L'utilisateur s'identifie dans <code>LoginView</code>, puis arrive dans <code>ChatView</code>, la fenêtre principale : les contacts à gauche, la conversation à droite.</p>
+<p>Côté client, <code>ClientReseau</code> communique avec le serveur. L'utilisateur s'identifie dans <code>LoginView</code> (ou crée son compte dans <code>InscriptionView</code>), puis arrive dans <code>ChatView</code>, la fenêtre principale : les contacts à gauche, la conversation à droite.</p>
 
 <h2 id="fichiers">3. Les fichiers</h2>
 <p>Le code est rangé par rôle : un package par responsabilité. Tout est dans <code>src/main/java/ma/ensi/messagerie/</code>.</p>
@@ -129,14 +129,15 @@ details p{margin:8px 0 4px}
 <tr><td rowspan="3"><code>serveur</code></td><td><code>ServeurMain</code></td><td>Contient <code>main</code>. Vérifie MySQL, puis démarre le serveur.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>Serveur</code></td><td>Attend les clients et crée un <code>ClientHandler</code> pour chacun.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>ClientHandler</code></td><td>Communique avec un seul client, dans son propre thread.</td><td><span class="tag fait">Fait</span></td></tr>
-<tr><td rowspan="3"><code>dao</code></td><td><code>UtilisateurDAO</code></td><td>Cherche un utilisateur dans la base, par son email ou son id.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td rowspan="3"><code>dao</code></td><td><code>UtilisateurDAO</code></td><td>Crée un utilisateur dans la base, ou le cherche par son email ou son id.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>ConversationDAO</code>, <code>MessageDAO</code></td><td>Enregistrent les conversations et les messages dans la base.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>ConnexionBD</code></td><td>Ouvre une connexion à MySQL avec les paramètres de <code>db.properties</code>.</td><td><span class="tag fait">Fait</span></td></tr>
-<tr><td rowspan="8"><code>client</code></td><td><code>Launcher</code></td><td>Point d'entrée du <code>.jar</code> : lance <code>ClientApp</code>.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td rowspan="9"><code>client</code></td><td><code>Launcher</code></td><td>Point d'entrée du <code>.jar</code> : lance <code>ClientApp</code>.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>ClientReseau</code></td><td>Envoie les commandes au serveur et lit les réponses dans un thread.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>EcouteurClient</code></td><td>Interface : ce que <code>ClientReseau</code> annonce aux écrans.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>ClientApp</code></td><td>La fenêtre JavaFX. Passe d'un écran à l'autre.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>LoginView</code></td><td>Écran de connexion : email, mot de passe, messages d'erreur.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td><code>InscriptionView</code></td><td>Écran d'inscription : nom, email, mot de passe et confirmation.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>ChatView</code></td><td>Fenêtre principale : liste des contacts et conversation.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>BulleMessage</code></td><td>Un message affiché : à droite s'il est envoyé, à gauche s'il est reçu.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>Contact</code></td><td>Une personne de la liste : en ligne ou non, messages non lus, et sa zone de messages.</td><td><span class="tag fait">Fait</span></td></tr>
@@ -253,6 +254,16 @@ if (u == null || !BCrypt.checkpw(mdp, u.getMdp())) {
 } else {
     // réussi : connecter() a envoyé LOGIN_OK
 }</code></pre><p>Le cœur de <code>login()</code> : chercher l'utilisateur, vérifier le mot de passe, puis l'ajouter aux connectés. La base contient un mot de passe <strong>haché</strong> : <code>checkpw()</code> vérifie si le mot de passe tapé lui correspond. Email inconnu et mauvais mot de passe donnent la <strong>même réponse</strong>, pour ne pas révéler quels comptes existent.</p></div>
+<div class="bloc"><pre><code class="java">if (!champsValides(nom, email, mdp)) {
+    // REGISTER_FAIL : CHAMPS_INVALIDES
+}
+int id = utilisateurDAO.creer(nom, email,
+        BCrypt.hashpw(mdp, BCrypt.gensalt()));
+if (id == 0) {
+    // REGISTER_FAIL : EMAIL_EXISTE
+} else {
+    // REGISTER_OK
+}</code></pre><p>Le cœur de <code>inscrire()</code>. <code>hashpw()</code> hache le mot de passe avant de l'enregistrer, <code>gensalt()</code> fabrique le sel. <code>creer()</code> renvoie <code>0</code> si l'email est déjà pris.</p></div>
 <div class="bloc"><pre><code class="java">// 1. vérifier : la conversation existe, j'en fais partie
 // 2. enregistrer
 Message message = new Message(conversation,
@@ -366,6 +377,18 @@ public void connexionReussie(int id, String nom) {
 }
 
 public void erreur(String raison) { ... }</code></pre><p>La suite arrive par les méthodes de l'écouteur : serveur joint, puis connexion acceptée ou refusée. En cas de succès, <code>ClientApp</code> affiche <code>ChatView</code>, qui devient le nouvel écouteur.</p></div>
+
+<h3>InscriptionView : créer un compte</h3>
+<div class="bloc"><pre><code class="java">public void inscriptionReussie(int id) {
+    reseau.connecter(champEmail.getText().trim(),
+            champMdp.getText());
+}
+
+public void connexionReussie(int id, String nom) {
+    app.afficherChat(reseau, nom);
+}</code></pre><p>L'écran fonctionne comme <code>LoginView</code>. Quand le serveur répond <code>REGISTER_OK</code>, le client envoie tout de suite <code>LOGIN</code> avec les mêmes identifiants : l'utilisateur arrive directement dans le chat.</p></div>
+<div class="bloc"><pre><code class="java">lien.setOnAction(e -&gt;
+        app.afficherInscription(this.reseau));</code></pre><p>En passant d'un écran à l'autre, on transmet la connexion au serveur si elle est déjà ouverte. Elle n'est donc pas ouverte deux fois : on change seulement l'écouteur.</p></div>
 
 <h3>ChatView : la fenêtre principale</h3>
 <div class="bloc"><pre><code class="java">private void choisir(Contact contact) {
@@ -516,6 +539,7 @@ public void messageHistorique(...) {
 <li>Cliquer sur le contact dans chaque fenêtre et discuter.</li>
 <li>Déconnecter Salma, lui écrire depuis la fenêtre d'Alae, puis reconnecter Salma : le message l'attend, compté comme non lu.</li>
 </ol>
+<p>Pour essayer l'inscription, cliquez sur <em>Créer un compte</em> dans l'écran de connexion. Le nouveau compte apparaît dans la table <code>utilisateur</code> de phpMyAdmin, avec son mot de passe haché.</p>
 <p>On peut aussi parler directement au serveur depuis PowerShell, pour voir les commandes du protocole. Fermez d'abord les deux fenêtres, puis collez ce mini-client :</p>
 <pre><code>$c = New-Object Net.Sockets.TcpClient("localhost", 5000)
 $w = New-Object IO.StreamWriter($c.GetStream())
@@ -552,6 +576,8 @@ $r.ReadLine()</code></pre>
 <details><summary>Pourquoi envoyer un message à une conversation, et pas directement à une personne ?</summary><p>Pour que le même code serve au chat privé et au chat de groupe : dans les deux cas, on transmet le message à tous les autres participants.</p></details>
 <details><summary>Pourquoi PreparedStatement et des « ? » ?</summary><p>Pour éviter l'<strong>injection SQL</strong>. La valeur est envoyée à part de la requête : un email comme <code>' OR '1'='1</code> est cherché comme un simple texte, il ne peut pas modifier la requête.</p></details>
 <details><summary>Pourquoi hacher les mots de passe ?</summary><p>Si quelqu'un lit la base, il ne voit pas les mots de passe. On ne peut pas revenir du hachage au mot de passe : BCrypt refait le calcul avec le mot de passe tapé et compare. Il ajoute aussi une valeur aléatoire (le <em>sel</em>), donc deux mots de passe identiques ont des hachages différents.</p></details>
+<details><summary>Comment éviter deux comptes avec le même email ?</summary><p>La colonne <code>email</code> est <code>UNIQUE</code> : MySQL refuse le deuxième <code>INSERT</code> et le DAO attrape l'exception. Vérifier d'abord avec un <code>SELECT</code> ne suffirait pas : deux inscriptions en même temps pourraient toutes les deux trouver l'email libre.</p></details>
+<details><summary>Pourquoi le serveur vérifie-t-il aussi les champs ?</summary><p>On ne fait jamais confiance au client : n'importe qui peut envoyer <code>REGISTER</code> sans passer par notre écran, par exemple depuis PowerShell.</p></details>
 <details><summary>Pourquoi une nouvelle connexion MySQL à chaque requête ?</summary><p>Plusieurs threads utilisent les DAO en même temps, et une connexion JDBC ne doit pas être partagée entre eux. Une grande application utiliserait un <em>pool</em> de connexions, pour les réutiliser.</p></details>
 <details><summary>Pourquoi ORDER BY id DESC, puis remettre dans l'ordre ?</summary><p>On veut les 50 <strong>derniers</strong> messages. Avec un ordre croissant, <code>LIMIT 50</code> donnerait les 50 premiers. On lit donc du plus récent au plus ancien, puis <code>messages.add(0, message)</code> remet la liste dans l'ordre chronologique.</p></details>
 <details><summary>Pourquoi envoyerHistorique() est-elle synchronized ?</summary><p>Un autre client peut écrire pendant l'envoi de l'historique. <code>envoyer()</code> utilise le même verrou : son message attend la fin de l'historique, donc l'ordre est toujours bon.</p></details>

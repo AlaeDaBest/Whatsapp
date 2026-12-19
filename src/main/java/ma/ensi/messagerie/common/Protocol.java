@@ -24,6 +24,10 @@ public class Protocol {
     public static final String LOGIN_FAIL = "LOGIN_FAIL";
     public static final String LOGOUT = "LOGOUT";
 
+    // Raisons d'un REGISTER_FAIL
+    public static final String EMAIL_EXISTE = "EMAIL_EXISTE";
+    public static final String CHAMPS_INVALIDES = "CHAMPS_INVALIDES";
+
     // Raisons d'un LOGIN_FAIL
     public static final String IDENTIFIANTS_INCORRECTS = "IDENTIFIANTS_INCORRECTS";
     public static final String DEJA_CONNECTE = "DEJA_CONNECTE";

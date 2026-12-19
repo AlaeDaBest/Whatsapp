@@ -24,6 +24,7 @@ import java.util.List;
 public class ClientHandler extends Thread {
 
     private static final int MAX_HISTORIQUE = 100;   // au maximum, quoi que demande le client
+    private static final int MIN_MDP = 4;            // longueur minimale d'un mot de passe
 
     private Socket socket;
     private Serveur serveur;
@@ -66,12 +67,14 @@ public class ClientHandler extends Thread {
     private void traiter(String ligne) {
         Packet packet = Packet.parse(ligne);
 
-        // on n'affiche que le nom de la commande : LOGIN contient un mot de passe
+        // on n'affiche que le nom de la commande : LOGIN et REGISTER contiennent un mot de passe
         System.out.println("Reçu de " + socket.getRemoteSocketAddress() + " : " + packet.getCommande());
 
         try {
             if (packet.getCommande().equals(Protocol.LOGIN)) {
                 login(packet);
+            } else if (packet.getCommande().equals(Protocol.REGISTER)) {
+                inscrire(packet);
             } else if (utilisateur == null) {
                 envoyerErreur(packet, Protocol.NON_CONNECTE, "Connectez-vous d'abord");
             } else if (packet.getCommande().equals(Protocol.CONV_OPEN)) {
@@ -93,6 +96,38 @@ public class ClientHandler extends Thread {
             System.out.println("Erreur MySQL : " + e.getMessage());
             envoyerErreur(packet, Protocol.ERREUR_SERVEUR, "Problème avec la base de données");
         }
+    }
+
+    /** REGISTER|nom|email|motDePasse  ->  REGISTER_OK|id  ou  REGISTER_FAIL|raison */
+    private void inscrire(Packet packet) throws SQLException {
+        if (packet.getNbParams() != 3) {
+            envoyerErreur(packet, Protocol.FORMAT_INVALIDE, "REGISTER attend un nom, un email et un mot de passe");
+            return;
+        }
+
+        String nom = packet.get(0).trim();
+        String email = packet.get(1).trim();
+        String mdp = packet.get(2);
+        if (!champsValides(nom, email, mdp)) {
+            envoyer(new Packet(Protocol.REGISTER_FAIL, Protocol.CHAMPS_INVALIDES));
+            return;
+        }
+
+        // on n'enregistre jamais le vrai mot de passe, seulement son hachage
+        int id = utilisateurDAO.creer(nom, email, BCrypt.hashpw(mdp, BCrypt.gensalt()));
+        if (id == 0) {
+            envoyer(new Packet(Protocol.REGISTER_FAIL, Protocol.EMAIL_EXISTE));
+        } else {
+            envoyer(new Packet(Protocol.REGISTER_OK, String.valueOf(id)));
+        }
+    }
+
+    /** Les longueurs maximales sont celles des colonnes de la table utilisateur. */
+    private boolean champsValides(String nom, String email, String mdp) {
+        return !nom.isEmpty() && nom.length() <= 50
+                && email.length() <= 100
+                && email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")   // quelquechose@domaine.com, sans espace
+                && mdp.length() >= MIN_MDP;
     }
 
     /** LOGIN|email|motDePasse  ->  LOGIN_OK|id|nom  ou  LOGIN_FAIL|raison */

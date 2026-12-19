@@ -47,6 +47,10 @@ public class ClientReseau extends Thread {
         envoyer(new Packet(Protocol.LOGIN, email, mdp));
     }
 
+    public void inscrire(String nom, String email, String mdp) {
+        envoyer(new Packet(Protocol.REGISTER, nom, email, mdp));
+    }
+
     public void ouvrirConversation(int idUtilisateur) {
         envoyer(new Packet(Protocol.CONV_OPEN, String.valueOf(idUtilisateur)));
     }
@@ -114,6 +118,12 @@ public class ClientReseau extends Thread {
                 ecouteur.connexionReussie(p.getInt(0), p.get(1));
                 break;
             case Protocol.LOGIN_FAIL:
+                ecouteur.erreur(p.get(0));
+                break;
+            case Protocol.REGISTER_OK:
+                ecouteur.inscriptionReussie(p.getInt(0));
+                break;
+            case Protocol.REGISTER_FAIL:
                 ecouteur.erreur(p.get(0));
                 break;
             case Protocol.USER_ONLINE:

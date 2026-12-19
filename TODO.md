@@ -13,7 +13,7 @@
 | 1. Conception (UML + protocole) | IN PROGRESS |
 | 2. Socle réseau (console) | DONE |
 | 3. Interface JavaFX | DONE |
-| 4. Base de données | IN PROGRESS |
+| 4. Base de données | DONE |
 | 5. Appels audio / vidéo 1-1 → **Livrable V1** | TODO |
 | 6. Groupes | TODO |
 | 7. Réunions de groupe → **Livrable V2** | TODO |
@@ -81,7 +81,7 @@
 | 4.4 | Mots de passe hachés (jBCrypt) | DONE |
 | 4.5 | Historique des conversations chargé à l'ouverture | DONE |
 | 4.6 | Messages hors ligne livrés à la reconnexion | DONE |
-| 4.7 | Inscription : `REGISTER` côté serveur + écran d'inscription | TODO |
+| 4.7 | Inscription : `REGISTER` côté serveur + écran d'inscription | DONE |
 
 ## 5. Appels audio / vidéo 1-1 → Livrable V1
 

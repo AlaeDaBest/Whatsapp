@@ -1,6 +1,7 @@
 package ma.ensi.messagerie.client;
 
 import javafx.scene.control.Button;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
@@ -20,9 +21,11 @@ public class LoginView extends StackPane implements EcouteurClient {
     private PasswordField champMdp = new PasswordField();
     private Label erreur = new Label();
     private Button bouton = new Button("Se connecter");
+    private Hyperlink lien = new Hyperlink("Créer un compte");
 
-    public LoginView(ClientApp app, String message) {
+    public LoginView(ClientApp app, ClientReseau reseau, String message) {
         this.app = app;
+        this.reseau = reseau;
 
         Label titre = new Label("Messagerie");
         titre.getStyleClass().add("titre");
@@ -34,9 +37,10 @@ public class LoginView extends StackPane implements EcouteurClient {
         bouton.getStyleClass().add("bouton-principal");
         bouton.setDefaultButton(true);   // la touche Entrée clique sur ce bouton
         bouton.setOnAction(e -> seConnecter());
+        lien.setOnAction(e -> app.afficherInscription(this.reseau));
 
         VBox formulaire = new VBox(titre, new Label("Email"), champEmail,
-                new Label("Mot de passe"), champMdp, erreur, bouton);
+                new Label("Mot de passe"), champMdp, erreur, bouton, lien);
         formulaire.getStyleClass().add("formulaire");
         getChildren().add(formulaire);
     }
@@ -49,6 +53,7 @@ public class LoginView extends StackPane implements EcouteurClient {
 
         erreur.setText("");
         bouton.setDisable(true);   // pas de double clic pendant l'attente
+        lien.setDisable(true);
 
         if (reseau == null) {
             reseau = new ClientReseau("localhost", Protocol.PORT_TCP, this);
@@ -65,6 +70,7 @@ public class LoginView extends StackPane implements EcouteurClient {
     private void afficherErreur(String texte) {
         erreur.setText(texte);
         bouton.setDisable(false);
+        lien.setDisable(false);
     }
 
     // ---- EcouteurClient ----

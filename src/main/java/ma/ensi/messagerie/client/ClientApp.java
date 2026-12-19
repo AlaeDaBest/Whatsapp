@@ -14,7 +14,7 @@ public class ClientApp extends Application {
 
     @Override
     public void start(Stage stage) {
-        scene = new Scene(new LoginView(this, ""), 900, 600);
+        scene = new Scene(new LoginView(this, null, ""), 900, 600);
         scene.getStylesheets().add(getClass().getResource("style.css").toExternalForm());
 
         stage.setTitle("Messagerie");
@@ -39,7 +39,25 @@ public class ClientApp extends Application {
     /** Affiche l'écran de connexion, avec un message éventuel. */
     public void afficherConnexion(String message) {
         reseau = null;
-        scene.setRoot(new LoginView(this, message));
+        scene.setRoot(new LoginView(this, null, message));
+    }
+
+    /** Lien « Créer un compte ». reseau : la connexion déjà ouverte par l'écran précédent, ou null. */
+    public void afficherInscription(ClientReseau reseau) {
+        InscriptionView inscription = new InscriptionView(this, reseau);
+        if (reseau != null) {
+            reseau.setEcouteur(inscription);
+        }
+        scene.setRoot(inscription);
+    }
+
+    /** Lien « J'ai déjà un compte » : revient à l'écran de connexion. */
+    public void quitterInscription(ClientReseau reseau) {
+        LoginView login = new LoginView(this, reseau, "");
+        if (reseau != null) {
+            reseau.setEcouteur(login);
+        }
+        scene.setRoot(login);
     }
 
     /** Affiche la fenêtre principale, qui devient l'écouteur du réseau. */

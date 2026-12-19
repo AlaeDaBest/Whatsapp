@@ -36,6 +36,11 @@
     -fx-max-width: infinity;
 }
 
+.formulaire .hyperlink {
+    -fx-text-fill: -principale;
+    -fx-padding: 4px 0;
+}
+
 .bouton-principal {
     -fx-padding: 10px 16px;
     -fx-background-color: -principale;

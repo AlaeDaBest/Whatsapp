@@ -15,7 +15,10 @@ public interface EcouteurClient {
 
     default void connexionReussie(int id, String nom) {}
 
-    /** Un LOGIN refusé (la raison) ou une commande refusée (le message du serveur). */
+    /** Le compte est créé, mais on n'est pas encore connecté. */
+    default void inscriptionReussie(int id) {}
+
+    /** Un LOGIN ou un REGISTER refusé (la raison), ou une commande refusée (le message du serveur). */
     default void erreur(String raison) {}
 
     default void utilisateurEnLigne(int id, String nom) {}

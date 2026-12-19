@@ -99,6 +99,9 @@ Toute autre commande reçoit `ERROR|<commande>|NON_CONNECTE|...`.
 
 **Règles serveur**
 - Le mot de passe est **haché avec jBCrypt** avant d'être stocké ; à la connexion on compare avec `BCrypt.checkpw`.
+- `REGISTER` est refusé avec `CHAMPS_INVALIDES` si le nom est vide ou dépasse 50 caractères, si l'email n'a pas
+  la forme `x@y.z` ou dépasse 100 caractères, ou si le mot de passe a moins de 4 caractères.
+- `REGISTER_OK` ne connecte pas l'utilisateur : le client envoie ensuite `LOGIN`.
 - Un même compte ne peut être connecté qu'une fois (`DEJA_CONNECTE`).
 - Si la connexion TCP se coupe sans `LOGOUT` (fenêtre fermée, plantage), le serveur fait comme un `LOGOUT`.
 
