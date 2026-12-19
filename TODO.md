@@ -82,6 +82,7 @@
 | 4.5 | Historique des conversations chargé à l'ouverture | DONE |
 | 4.6 | Messages hors ligne livrés à la reconnexion | DONE |
 | 4.7 | Inscription : `REGISTER` côté serveur + écran d'inscription | DONE |
+| 4.8 | Liste des conversations à la connexion (`CONV_LIST`), même si l'autre est hors ligne | DONE |
 
 ## 5. Appels audio / vidéo 1-1 → Livrable V1
 

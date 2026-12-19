@@ -44,7 +44,6 @@ public class Protocol {
     public static final String CONV_OPENED = "CONV_OPENED";
     public static final String CONV_LIST = "CONV_LIST";
     public static final String CONV_ITEM = "CONV_ITEM";
-    public static final String CONV_LIST_END = "CONV_LIST_END";
     public static final String MSG_SEND = "MSG_SEND";
     public static final String MSG_SENT = "MSG_SENT";
     public static final String MSG_RECEIVE = "MSG_RECEIVE";

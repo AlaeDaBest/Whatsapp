@@ -51,6 +51,11 @@ public class ClientReseau extends Thread {
         envoyer(new Packet(Protocol.REGISTER, nom, email, mdp));
     }
 
+    /** Demande la liste des conversations déjà commencées. */
+    public void demanderConversations() {
+        envoyer(new Packet(Protocol.CONV_LIST));
+    }
+
     public void ouvrirConversation(int idUtilisateur) {
         envoyer(new Packet(Protocol.CONV_OPEN, String.valueOf(idUtilisateur)));
     }
@@ -131,6 +136,9 @@ public class ClientReseau extends Thread {
                 break;
             case Protocol.USER_OFFLINE:
                 ecouteur.utilisateurHorsLigne(p.getInt(0));
+                break;
+            case Protocol.CONV_ITEM:
+                ecouteur.conversationExistante(p.getInt(0), p.getInt(1), p.get(2));
                 break;
             case Protocol.CONV_OPENED:
                 ecouteur.conversationOuverte(p.getInt(0), p.getInt(1), p.get(2));

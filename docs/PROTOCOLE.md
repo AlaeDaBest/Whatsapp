@@ -141,8 +141,11 @@ Ouvrir une conversation avec soi-même est refusé (`ERROR|CONV_OPEN|FORMAT_INVA
 | Commande | Sens | Paramètres |
 |---|---|---|
 | `CONV_LIST` | C → S | — |
-| `CONV_ITEM` | S → C | idConversation, type (`PRIVEE`/`GROUPE`), titre (nom de l'autre personne ou du groupe), dernierMessage, dateDernierMessage |
-| `CONV_LIST_END` | S → C | nombreDeConversations |
+| `CONV_ITEM` | S → C | idConversation, idUtilisateur, nom (l'autre personne) |
+
+Le client envoie `CONV_LIST` juste après `LOGIN_OK`. Le serveur répond par une ligne par conversation **privée**
+qui a au moins un message, la plus récente d'abord. L'autre personne peut être hors ligne.
+Les groupes (V2) seront annoncés avec `GROUP_INFO` (§7).
 
 ### Envoyer et recevoir un message
 

@@ -49,6 +49,31 @@ public class ConversationDAO {
         return new Conversation(id, participants);
     }
 
+    /** Renvoie les conversations privées d'un utilisateur qui ont au moins un message, la plus récente d'abord. */
+    public List<Conversation> listerPrivees(Utilisateur utilisateur) throws SQLException {
+        // p1 : l'utilisateur ; p2 et u : l'autre personne ; MAX(m.id) : le dernier message
+        String sql = "SELECT c.id AS id_conversation, u.id, u.nom, u.email, u.mdp FROM conversation c"
+                + " JOIN participant p1 ON p1.id_conversation = c.id"
+                + " JOIN participant p2 ON p2.id_conversation = c.id"
+                + " JOIN utilisateur u ON u.id = p2.id_utilisateur"
+                + " JOIN message m ON m.id_conversation = c.id"
+                + " WHERE c.type = 'PRIVEE' AND p1.id_utilisateur = ? AND p2.id_utilisateur <> ?"
+                + " GROUP BY c.id, u.id ORDER BY MAX(m.id) DESC";
+        List<Conversation> conversations = new ArrayList<>();
+        try (Connection con = ConnexionBD.getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, utilisateur.getId());
+            ps.setInt(2, utilisateur.getId());
+            ResultSet rs = ps.executeQuery();
+            while (rs.next()) {
+                Utilisateur autre = new Utilisateur(rs.getInt("id"), rs.getString("nom"),
+                        rs.getString("email"), rs.getString("mdp"));
+                conversations.add(new Conversation(rs.getInt("id_conversation"), List.of(utilisateur, autre)));
+            }
+        }
+        return conversations;
+    }
+
     /** Renvoie l'id de la conversation privée entre deux utilisateurs, ou 0 si elle n'existe pas. */
     private int chercherPrivee(Utilisateur u1, Utilisateur u2) throws SQLException {
         // une conversation privée dont u1 ET u2 sont participants

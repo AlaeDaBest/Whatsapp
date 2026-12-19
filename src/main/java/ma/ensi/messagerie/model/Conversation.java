@@ -24,6 +24,16 @@ public class Conversation {
         return false;
     }
 
+    /** Pour une conversation privée : la personne avec qui cet utilisateur parle. */
+    public Utilisateur getAutre(Utilisateur utilisateur) {
+        for (Utilisateur u : participants) {
+            if (u.getId() != utilisateur.getId()) {
+                return u;
+            }
+        }
+        return null;
+    }
+
     public int getId() {
         return id;
     }

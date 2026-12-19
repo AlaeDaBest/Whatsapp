@@ -38,6 +38,7 @@ public class ChatView extends BorderPane implements EcouteurClient {
 
         setLeft(creerPanneauContacts());
         setCenter(creerPanneauConversation());
+        reseau.demanderConversations();   // réponses dans conversationExistante()
     }
 
     private VBox creerPanneauContacts() {
@@ -164,6 +165,13 @@ public class ChatView extends BorderPane implements EcouteurClient {
                 c.setEnLigne(false);
             }
         }
+        actualiser();
+    }
+
+    /** Ajoute à la liste une personne avec qui on a déjà parlé, même si elle est hors ligne. */
+    @Override
+    public void conversationExistante(int idConversation, int idUtilisateur, String nom) {
+        trouverContact(idUtilisateur, nom).setIdConversation(idConversation);
         actualiser();
     }
 

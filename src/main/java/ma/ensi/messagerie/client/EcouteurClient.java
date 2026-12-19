@@ -25,6 +25,9 @@ public interface EcouteurClient {
 
     default void utilisateurHorsLigne(int id) {}
 
+    /** Une conversation qui existe déjà. Appelée une fois par conversation, après demanderConversations(). */
+    default void conversationExistante(int idConversation, int idUtilisateur, String nom) {}
+
     default void conversationOuverte(int idConversation, int idUtilisateur, String nom) {}
 
     default void messageEnvoye(int idMessage, int idConversation, LocalDateTime date) {}

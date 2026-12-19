@@ -391,6 +391,16 @@ public void connexionReussie(int id, String nom) {
         app.afficherInscription(this.reseau));</code></pre><p>En passant d'un écran à l'autre, on transmet la connexion au serveur si elle est déjà ouverte. Elle n'est donc pas ouverte deux fois : on change seulement l'écouteur.</p></div>
 
 <h3>ChatView : la fenêtre principale</h3>
+<div class="bloc"><pre><code class="java">public ChatView(...) {
+    ...
+    reseau.demanderConversations();   // CONV_LIST
+}
+
+public void conversationExistante(...) {
+    trouverContact(idUtilisateur, nom)
+            .setIdConversation(idConversation);
+    actualiser();
+}</code></pre><p>À l'ouverture, on demande les conversations déjà commencées. Le serveur répond par un <code>CONV_ITEM</code> par conversation. <code>trouverContact()</code> ajoute la personne seulement si elle n'est pas déjà dans la liste : quelqu'un qui est en ligne n'apparaît pas deux fois.</p></div>
 <div class="bloc"><pre><code class="java">private void choisir(Contact contact) {
     contactChoisi = contact;
     if (!contact.isHistoriqueCharge()) {
@@ -583,6 +593,7 @@ $r.ReadLine()</code></pre>
 <details><summary>Pourquoi envoyerHistorique() est-elle synchronized ?</summary><p>Un autre client peut écrire pendant l'envoi de l'historique. <code>envoyer()</code> utilise le même verrou : son message attend la fin de l'historique, donc l'ordre est toujours bon.</p></details>
 <details><summary>Que devient un message envoyé à quelqu'un qui est hors ligne ?</summary><p>Il est enregistré avec une ligne <code>ENVOYE</code> dans <code>accuse_message</code>. Au <code>LOGIN</code> du destinataire, le serveur cherche ses lignes <code>ENVOYE</code>, envoie les messages et passe le statut à <code>RECU</code>.</p></details>
 <details><summary>Un message peut-il être livré deux fois ?</summary><p>Non. Si Salma se connecte pendant qu'Alae lui écrit, deux threads peuvent vouloir livrer le même message. Les deux exécutent le même <code>UPDATE ... WHERE statut = 'ENVOYE'</code>, mais MySQL ne laisse qu'un seul modifier la ligne : seul celui-là envoie le message.</p></details>
+<details><summary>Comment retrouve-t-on ses conversations après une reconnexion ?</summary><p>Le client envoie <code>CONV_LIST</code>. Le serveur cherche dans <code>participant</code> les conversations privées de l'utilisateur qui ont au moins un message, avec l'autre personne de chacune. Les messages eux-mêmes sont chargés plus tard, quand on clique sur le contact.</p></details>
 <details><summary>Comment un client sait-il qui est en ligne ?</summary><p>Il ne demande rien : le serveur le prévient. À la connexion, il reçoit un <code>USER_ONLINE</code> par personne déjà connectée, puis un <code>USER_ONLINE</code> ou <code>USER_OFFLINE</code> à chaque arrivée ou départ.</p></details>
 <details><summary>Pourquoi un thread de lecture côté client aussi ?</summary><p>Le serveur peut envoyer une ligne à tout moment, et <code>readLine()</code> bloque en l'attendant. Dans le thread JavaFX, cela figerait la fenêtre.</p></details>
 <details><summary>À quoi sert Platform.runLater() ?</summary><p>À faire exécuter du code par le thread JavaFX, le seul qui a le droit de modifier l'interface. Les traitements s'exécutent un par un, dans l'ordre d'arrivée.</p></details>

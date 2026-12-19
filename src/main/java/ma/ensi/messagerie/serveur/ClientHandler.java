@@ -77,6 +77,8 @@ public class ClientHandler extends Thread {
                 inscrire(packet);
             } else if (utilisateur == null) {
                 envoyerErreur(packet, Protocol.NON_CONNECTE, "Connectez-vous d'abord");
+            } else if (packet.getCommande().equals(Protocol.CONV_LIST)) {
+                listerConversations();
             } else if (packet.getCommande().equals(Protocol.CONV_OPEN)) {
                 ouvrirConversation(packet);
             } else if (packet.getCommande().equals(Protocol.MSG_SEND)) {
@@ -172,6 +174,15 @@ public class ClientHandler extends Thread {
     private void livrer(Message message) throws SQLException {
         if (serveur.getMessageDAO().marquerRecu(message, utilisateur)) {
             envoyer(packetMessage(Protocol.MSG_RECEIVE, message));
+        }
+    }
+
+    /** CONV_LIST  ->  un CONV_ITEM|idConversation|idUtilisateur|nom par conversation privée */
+    private void listerConversations() throws SQLException {
+        for (Conversation conversation : serveur.getConversationDAO().listerPrivees(utilisateur)) {
+            Utilisateur autre = conversation.getAutre(utilisateur);
+            envoyer(new Packet(Protocol.CONV_ITEM, String.valueOf(conversation.getId()),
+                    String.valueOf(autre.getId()), autre.getNom()));
         }
     }
 
