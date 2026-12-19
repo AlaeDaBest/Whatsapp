@@ -42,6 +42,21 @@ public interface EcouteurClient {
     /** Tous les anciens messages ont été reçus. */
     default void historiqueTermine(int idConversation) {}
 
+    /** Notre demande d'appel est acceptée par le serveur : ça sonne chez l'autre. */
+    default void appelSonne(int idAppel) {}
+
+    /** Quelqu'un nous appelle. */
+    default void appelEntrant(int idAppel, int idAppelant, String nomAppelant, String type) {}
+
+    /** L'autre a décroché (ou nous) : l'appel commence. */
+    default void appelDemarre(int idAppel, int portUdp) {}
+
+    /** Notre appel n'a pas lieu. idAppel vaut 0 s'il n'a même pas sonné. */
+    default void appelRefuse(int idAppel, String raison) {}
+
+    /** L'autre a raccroché, annulé, ou s'est déconnecté. */
+    default void appelTermine(int idAppel) {}
+
     /** Le serveur s'est arrêté ou le réseau est coupé. */
     default void connexionPerdue() {}
 }

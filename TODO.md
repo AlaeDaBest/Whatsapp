@@ -14,7 +14,7 @@
 | 2. Socle réseau (console) | DONE |
 | 3. Interface JavaFX | DONE |
 | 4. Base de données | DONE |
-| 5. Appels audio / vidéo 1-1 → **Livrable V1** | TODO |
+| 5. Appels audio / vidéo 1-1 → **Livrable V1** | IN PROGRESS |
 | 6. Groupes | TODO |
 | 7. Réunions de groupe → **Livrable V2** | TODO |
 | 8. Bonus | TODO |
@@ -88,13 +88,13 @@
 
 | # | Tâche | État |
 |---|---|---|
-| 5.1 | Signalisation : `CALL_REQUEST`, `CALL_ACCEPT`, `CALL_REFUSE`, `CALL_END` | TODO |
-| 5.2 | Fenêtre d'appel entrant (Accepter / Refuser) et fenêtre d'appel en cours | TODO |
+| 5.1 | Signalisation : `CALL_REQUEST`, `CALL_ACCEPT`, `CALL_REFUSE`, `CALL_END` | DONE |
+| 5.2 | Fenêtre d'appel entrant (Accepter / Refuser) et fenêtre d'appel en cours | DONE |
 | 5.3 | Audio : capture micro (`TargetDataLine`) + lecture (`SourceDataLine`) | TODO |
 | 5.4 | Vidéo : capture webcam avec OpenCV + compression JPEG | TODO |
 | 5.5 | Transport UDP relayé par le serveur | TODO |
 | 5.6 | Source vidéo de remplacement si la webcam est déjà utilisée (tests sur 1 PC) | TODO |
-| 5.7 | Enregistrer l'appel en base (type, statut, dateDebut, dateFin) | TODO |
+| 5.7 | Enregistrer l'appel en base (type, statut, dateDebut, dateFin) | DONE |
 | 5.8 | Démo : appel audio/vidéo fonctionnel entre 2 clients | TODO |
 | 5.9 | Captures d'écran V1 pour le rapport | TODO |
 

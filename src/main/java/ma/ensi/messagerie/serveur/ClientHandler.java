@@ -85,6 +85,12 @@ public class ClientHandler extends Thread {
                 envoyerMessage(packet);
             } else if (packet.getCommande().equals(Protocol.HISTORY)) {
                 envoyerHistorique(packet);
+            } else if (packet.getCommande().equals(Protocol.CALL_REQUEST)) {
+                demanderAppel(packet);
+            } else if (packet.getCommande().equals(Protocol.CALL_ACCEPT)
+                    || packet.getCommande().equals(Protocol.CALL_REFUSE)
+                    || packet.getCommande().equals(Protocol.CALL_END)) {
+                repondreAppel(packet);
             } else if (packet.getCommande().equals(Protocol.LOGOUT)) {
                 actif = false;   // la boucle de run() s'arrête, puis fermer() prévient les autres
             } else {
@@ -263,6 +269,41 @@ public class ClientHandler extends Thread {
         envoyer(new Packet(Protocol.HISTORY_END, String.valueOf(conversation.getId()), String.valueOf(messages.size())));
     }
 
+    /** CALL_REQUEST|idDestinataire|type : la suite est dans CallManager */
+    private void demanderAppel(Packet packet) throws SQLException {
+        if (packet.getNbParams() != 2
+                || !(packet.get(1).equals(Protocol.AUDIO) || packet.get(1).equals(Protocol.VIDEO))) {
+            envoyerErreur(packet, Protocol.FORMAT_INVALIDE, "CALL_REQUEST attend un utilisateur et AUDIO ou VIDEO");
+            return;
+        }
+
+        Utilisateur destinataire = utilisateurDAO.trouverParId(packet.getInt(0));
+        if (destinataire == null) {
+            envoyerErreur(packet, Protocol.INTROUVABLE, "Utilisateur introuvable");
+        } else if (destinataire.getId() == utilisateur.getId()) {
+            envoyerErreur(packet, Protocol.FORMAT_INVALIDE, "Impossible de s'appeler soi-même");
+        } else {
+            serveur.getCallManager().demander(utilisateur, destinataire, packet.get(1));
+        }
+    }
+
+    /** CALL_ACCEPT|idAppel, CALL_REFUSE|idAppel ou CALL_END|idAppel */
+    private void repondreAppel(Packet packet) throws SQLException {
+        if (packet.getNbParams() != 1) {
+            envoyerErreur(packet, Protocol.FORMAT_INVALIDE, packet.getCommande() + " attend un identifiant d'appel");
+            return;
+        }
+
+        int idAppel = packet.getInt(0);
+        if (packet.getCommande().equals(Protocol.CALL_ACCEPT)) {
+            serveur.getCallManager().accepter(utilisateur, idAppel);
+        } else if (packet.getCommande().equals(Protocol.CALL_REFUSE)) {
+            serveur.getCallManager().refuser(utilisateur, idAppel);
+        } else {
+            serveur.getCallManager().raccrocher(utilisateur, idAppel);
+        }
+    }
+
     /**
      * Renvoie la conversation dont l'id est le premier paramètre du packet.
      * Si elle n'existe pas ou si le client n'en fait pas partie : lui envoie une erreur et renvoie null.
@@ -308,6 +349,7 @@ public class ClientHandler extends Thread {
     private void fermer() {
         if (utilisateur != null) {
             serveur.deconnecter(utilisateur);
+            serveur.getCallManager().deconnecter(utilisateur);   // s'il était en appel
             System.out.println(utilisateur.getNom() + " est hors ligne");
         }
         try {

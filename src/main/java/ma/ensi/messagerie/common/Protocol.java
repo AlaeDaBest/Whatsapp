@@ -61,6 +61,16 @@ public class Protocol {
     public static final String CALL_REFUSED = "CALL_REFUSED";
     public static final String CALL_END = "CALL_END";
 
+    // Types d'un appel
+    public static final String AUDIO = "AUDIO";
+    public static final String VIDEO = "VIDEO";
+
+    // Raisons d'un CALL_REFUSED
+    public static final String REFUSE = "REFUSE";
+    public static final String OCCUPE = "OCCUPE";
+    public static final String HORS_LIGNE = "HORS_LIGNE";
+    public static final String PAS_DE_REPONSE = "PAS_DE_REPONSE";
+
     // Groupes (V2)
     public static final String GROUP_CREATE = "GROUP_CREATE";
     public static final String GROUP_INFO = "GROUP_INFO";

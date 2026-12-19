@@ -9,6 +9,7 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import ma.ensi.messagerie.common.Protocol;
 
 import java.time.LocalDateTime;
 
@@ -23,9 +24,12 @@ public class ChatView extends BorderPane implements EcouteurClient {
     private ClientReseau reseau;
     private String monNom;
     private Contact contactChoisi;   // null tant qu'on n'a choisi personne
+    private AppelView appelView;     // la fenêtre du dernier appel, ou null
 
     private ListView<Contact> contacts = new ListView<>();
     private Label titre = new Label("Choisissez un contact pour discuter");
+    private Button boutonAudio = new Button("Appel audio");
+    private Button boutonVideo = new Button("Appel vidéo");
     private ScrollPane zoneMessages = new ScrollPane();
     private TextField champTexte = new TextField();
     private Button boutonEnvoyer = new Button("Envoyer");
@@ -55,7 +59,10 @@ public class ChatView extends BorderPane implements EcouteurClient {
         VBox.setVgrow(contacts, Priority.ALWAYS);   // la liste prend toute la hauteur
 
         Button boutonQuitter = new Button("Se déconnecter");
-        boutonQuitter.setOnAction(e -> app.seDeconnecter());
+        boutonQuitter.setOnAction(e -> {
+            fermerAppel();
+            app.seDeconnecter();
+        });
 
         VBox panneau = new VBox(nom, contacts, boutonQuitter);
         panneau.getStyleClass().add("panneau-contacts");
@@ -64,6 +71,15 @@ public class ChatView extends BorderPane implements EcouteurClient {
 
     private BorderPane creerPanneauConversation() {
         titre.getStyleClass().add("titre-conversation");
+        titre.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(titre, Priority.ALWAYS);   // le titre pousse les boutons à droite
+        boutonAudio.setOnAction(e -> appeler(Protocol.AUDIO));
+        boutonVideo.setOnAction(e -> appeler(Protocol.VIDEO));
+        boutonAudio.setDisable(true);            // activés si le contact choisi est en ligne
+        boutonVideo.setDisable(true);
+        HBox entete = new HBox(titre, boutonAudio, boutonVideo);
+        entete.getStyleClass().add("entete");
+
         zoneMessages.setFitToWidth(true);
         erreur.getStyleClass().add("erreur");
 
@@ -79,7 +95,7 @@ public class ChatView extends BorderPane implements EcouteurClient {
         saisie.getStyleClass().add("saisie");
 
         BorderPane panneau = new BorderPane();
-        panneau.setTop(titre);
+        panneau.setTop(entete);
         panneau.setCenter(zoneMessages);
         panneau.setBottom(new VBox(erreur, saisie));
         panneau.getStyleClass().add("panneau-conversation");
@@ -122,7 +138,40 @@ public class ChatView extends BorderPane implements EcouteurClient {
         contacts.refresh();
         if (contactChoisi != null) {
             titre.setText(contactChoisi.toString());
+            boutonAudio.setDisable(!contactChoisi.isEnLigne());
+            boutonVideo.setDisable(!contactChoisi.isEnLigne());
         }
+    }
+
+    // ---- Appels ----
+
+    private void appeler(String type) {
+        if (appelEnCours()) {
+            return;   // un seul appel à la fois
+        }
+        ouvrirAppel(0, contactChoisi.getNom(), type, false);   // l'id arrivera dans appelSonne()
+        reseau.appeler(contactChoisi.getId(), type);
+    }
+
+    private void ouvrirAppel(int idAppel, String nom, String type, boolean entrant) {
+        fermerAppel();
+        appelView = new AppelView(getScene().getWindow(), reseau, idAppel, nom, type, entrant);
+        appelView.show();
+    }
+
+    private void fermerAppel() {
+        if (appelView != null) {
+            appelView.close();
+        }
+    }
+
+    private boolean appelEnCours() {
+        return appelView != null && !appelView.isTermine();
+    }
+
+    /** Vrai si la fenêtre ouverte est celle de cet appel. Sinon, l'annonce du serveur ne nous concerne plus. */
+    private boolean estAppelActuel(int idAppel) {
+        return appelEnCours() && appelView.getIdAppel() == idAppel;
     }
 
     /** Renvoie le contact qui a cet id. L'ajoute à la liste s'il n'y est pas encore. */
@@ -213,12 +262,50 @@ public class ChatView extends BorderPane implements EcouteurClient {
     }
 
     @Override
+    public void appelSonne(int idAppel) {
+        if (estAppelActuel(0)) {
+            appelView.sonner(idAppel);
+        }
+    }
+
+    @Override
+    public void appelEntrant(int idAppel, int idAppelant, String nomAppelant, String type) {
+        ouvrirAppel(idAppel, nomAppelant, type, true);
+    }
+
+    @Override
+    public void appelDemarre(int idAppel, int portUdp) {
+        if (estAppelActuel(idAppel)) {
+            appelView.demarrer();
+        }
+    }
+
+    @Override
+    public void appelRefuse(int idAppel, String raison) {
+        if (estAppelActuel(idAppel)) {
+            appelView.refuser(raison);
+        }
+    }
+
+    @Override
+    public void appelTermine(int idAppel) {
+        if (estAppelActuel(idAppel)) {
+            appelView.terminer("Appel terminé");
+        }
+    }
+
+    @Override
     public void erreur(String raison) {
-        erreur.setText(raison);
+        if (estAppelActuel(0)) {
+            appelView.terminer(raison);   // le serveur n'a pas pu lancer l'appel
+        } else {
+            erreur.setText(raison);
+        }
     }
 
     @Override
     public void connexionPerdue() {
+        fermerAppel();
         app.afficherConnexion("Connexion perdue avec le serveur");
     }
 }

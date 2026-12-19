@@ -126,26 +126,30 @@ details p{margin:8px 0 4px}
 <div class="scroll"><table>
 <thead><tr><th>Package</th><th>Fichier</th><th>Rôle</th><th>État</th></tr></thead>
 <tbody>
-<tr><td rowspan="3"><code>serveur</code></td><td><code>ServeurMain</code></td><td>Contient <code>main</code>. Vérifie MySQL, puis démarre le serveur.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td rowspan="4"><code>serveur</code></td><td><code>ServeurMain</code></td><td>Contient <code>main</code>. Vérifie MySQL, puis démarre le serveur.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>Serveur</code></td><td>Attend les clients et crée un <code>ClientHandler</code> pour chacun.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>ClientHandler</code></td><td>Communique avec un seul client, dans son propre thread.</td><td><span class="tag fait">Fait</span></td></tr>
-<tr><td rowspan="3"><code>dao</code></td><td><code>UtilisateurDAO</code></td><td>Crée un utilisateur dans la base, ou le cherche par son email ou son id.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td><code>CallManager</code></td><td>Gère les appels : sonnerie, accepter, refuser, raccrocher.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td rowspan="4"><code>dao</code></td><td><code>UtilisateurDAO</code></td><td>Crée un utilisateur dans la base, ou le cherche par son email ou son id.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>ConversationDAO</code>, <code>MessageDAO</code></td><td>Enregistrent les conversations et les messages dans la base.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td><code>AppelDAO</code></td><td>Enregistre les appels et leurs participants.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>ConnexionBD</code></td><td>Ouvre une connexion à MySQL avec les paramètres de <code>db.properties</code>.</td><td><span class="tag fait">Fait</span></td></tr>
-<tr><td rowspan="9"><code>client</code></td><td><code>Launcher</code></td><td>Point d'entrée du <code>.jar</code> : lance <code>ClientApp</code>.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td rowspan="10"><code>client</code></td><td><code>Launcher</code></td><td>Point d'entrée du <code>.jar</code> : lance <code>ClientApp</code>.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>ClientReseau</code></td><td>Envoie les commandes au serveur et lit les réponses dans un thread.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>EcouteurClient</code></td><td>Interface : ce que <code>ClientReseau</code> annonce aux écrans.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>ClientApp</code></td><td>La fenêtre JavaFX. Passe d'un écran à l'autre.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>LoginView</code></td><td>Écran de connexion : email, mot de passe, messages d'erreur.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>InscriptionView</code></td><td>Écran d'inscription : nom, email, mot de passe et confirmation.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>ChatView</code></td><td>Fenêtre principale : liste des contacts et conversation.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td><code>AppelView</code></td><td>Fenêtre d'un appel : ça sonne, en cours, terminé.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>BulleMessage</code></td><td>Un message affiché : à droite s'il est envoyé, à gauche s'il est reçu.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>Contact</code></td><td>Une personne de la liste : en ligne ou non, messages non lus, et sa zone de messages.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td rowspan="2"><code>common</code></td><td><code>Protocol</code></td><td>Les noms des commandes et les ports, partagés par le client et le serveur.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>Packet</code></td><td>Transforme une ligne de texte en objet, et inversement.</td><td><span class="tag fait">Fait</span></td></tr>
-<tr><td rowspan="3"><code>model</code></td><td><code>Utilisateur</code></td><td>Un utilisateur : id, nom, email, mot de passe.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td rowspan="4"><code>model</code></td><td><code>Utilisateur</code></td><td>Un utilisateur : id, nom, email, mot de passe.</td><td><span class="tag fait">Fait</span></td></tr>
 <tr><td><code>Conversation</code>, <code>Message</code></td><td>Une conversation et ses participants ; un message, son expéditeur et sa date.</td><td><span class="tag fait">Fait</span></td></tr>
-<tr><td><code>Groupe</code>, <code>Appel</code>…</td><td>Les autres classes du diagramme de classes.</td><td><span class="tag prevu">Prévu</span></td></tr>
+<tr><td><code>Appel</code></td><td>Un appel : sa conversation, qui appelle, son type et son statut.</td><td><span class="tag fait">Fait</span></td></tr>
+<tr><td><code>Groupe</code>…</td><td>Les autres classes du diagramme de classes.</td><td><span class="tag prevu">Prévu</span></td></tr>
 <tr><td><code>media</code></td><td>à définir</td><td>Micro, webcam et envoi UDP pour les appels.</td><td><span class="tag prevu">Phase 5</span></td></tr>
 </tbody></table></div>
 <p>Au démarrage, les classes s'appellent dans cet ordre :</p>
@@ -298,6 +302,30 @@ private void livrer(Message message) {
     out.println(packet.toLigne());
 }</code></pre><p>Transforme le <code>Packet</code> en ligne et l'écrit au client. <code>public</code>, car le thread de Salma doit pouvoir écrire à Alae. <code>synchronized</code>, pour que deux threads n'écrivent pas en même temps.</p></div>
 
+<h3>CallManager : gérer les appels</h3>
+<div class="bloc"><pre><code class="java">private Map&lt;Integer, Appel&gt; appels = new HashMap&lt;&gt;();
+
+public synchronized void demander(...) {
+    // hors ligne ou occupé : CALL_REFUSED
+    appelDAO.creer(appel);
+    appels.put(appel.getId(), appel);
+    envoyer(appelant, ...);       // CALL_RINGING
+    envoyer(destinataire, ...);   // CALL_INCOMING
+    minuteur.schedule(..., DUREE_SONNERIE);
+}</code></pre><p>La <code>Map</code> contient les appels qui sonnent ou qui sont en cours. Un utilisateur présent dans l'un d'eux est <strong>occupé</strong>. Un seul <code>CallManager</code> sert à tous les clients : il doit connaître les deux côtés de l'appel.</p></div>
+<div class="bloc"><pre><code class="java">minuteur.schedule(new TimerTask() {
+    public void run() {
+        expirer(appel);
+    }
+}, DUREE_SONNERIE);</code></pre><p><strong>Les 30 secondes.</strong> Un <code>Timer</code> a son propre thread. Il exécute <code>expirer()</code> plus tard, sans bloquer personne. Si l'appel a été accepté ou refusé entre-temps, son statut a changé et <code>expirer()</code> ne fait rien.</p></div>
+<div class="bloc"><pre><code class="java">private boolean peutRepondre(...) {
+    return appel != null
+        &amp;&amp; appel.getStatut().equals(Appel.EN_ATTENTE)
+        &amp;&amp; appel.getConversation()
+                .estParticipant(utilisateur)
+        &amp;&amp; !appel.estInitiateur(utilisateur);
+}</code></pre><p>Le serveur vérifie tout : seul le <strong>destinataire</strong> peut accepter ou refuser, et seulement pendant que ça sonne.</p></div>
+
 <h3>Les DAO : lire et écrire dans MySQL</h3>
 <div class="bloc"><pre><code class="java">public Utilisateur trouverParEmail(String email)
         throws SQLException {
@@ -444,6 +472,18 @@ public void messageHistorique(...) {
     }
 }</code></pre><p>Chaque message est une ligne (<code>HBox</code>) qui contient une bulle. Le paramètre <code>envoye</code> décide du côté et de la couleur. Les couleurs sont dans <code>style.css</code>.</p></div>
 
+<h3>AppelView : la fenêtre d'appel</h3>
+<div class="bloc"><pre><code class="java">public void sonner(int idAppel)     // CALL_RINGING
+public void demarrer()              // CALL_START
+public void refuser(String raison)  // CALL_REFUSED
+public void terminer(String message)  // CALL_END</code></pre><p>Une méthode par annonce du serveur. Chacune change le texte et les boutons. <code>ChatView</code> reçoit les annonces et les transmet à la fenêtre, après avoir vérifié qu'il s'agit du bon appel.</p></div>
+<div class="bloc"><pre><code class="java">if (entrant &amp;&amp; !enCours) {
+    reseau.refuserAppel(idAppel);
+} else {
+    reseau.raccrocher(idAppel);
+}
+close();</code></pre><p>Refuser, annuler, raccrocher et la croix de la fenêtre passent tous par <code>quitter()</code>, qui envoie la bonne commande selon l'état de l'appel.</p></div>
+
 <h2 id="notions">6. Les notions</h2>
 <h3>Adresse IP et port</h3>
 <p>L'adresse IP désigne la <strong>machine</strong>, le port désigne le <strong>programme</strong> sur cette machine. <code>localhost</code> veut dire « mon propre PC ».</p>
@@ -506,7 +546,7 @@ public void messageHistorique(...) {
 <p>Un DAO (<em>Data Access Object</em>) est une classe qui contient les requêtes SQL, comme <code>ColisDAOImpl</code> dans le CC1 blanc. Le reste du code n'écrit jamais de SQL. Grâce à cela, quand les DAO sont passés de la mémoire à MySQL, <code>ClientHandler</code> n'a presque pas changé.</p>
 
 <h3>Les tables de la base</h3>
-<p>Le script <code>sql/schema.sql</code> crée une table par classe du diagramme de classes, sauf pour l'héritage. Pour l'instant, les DAO utilisent les cinq premières.</p>
+<p>Le script <code>sql/schema.sql</code> crée une table par classe du diagramme de classes, sauf pour l'héritage. Les DAO les utilisent toutes, sauf <code>piece_jointe</code>.</p>
 <div class="scroll"><table>
 <thead><tr><th>Table</th><th>Classe du diagramme</th><th>Contenu</th></tr></thead>
 <tbody>
@@ -540,6 +580,11 @@ public void messageHistorique(...) {
 <div class="scroll" id="seq4"></div>
 <p>Le client de Salma traite ce <code>MSG_RECEIVE</code> comme un message normal : il affiche « 1 non lu(s) » à côté d'Alae. Si Alae est parti entre-temps, il apparaît quand même dans la liste, avec « (hors ligne) ».</p>
 
+<h3>Et un appel ?</h3>
+<p>Alae appelle Salma, qui accepte. Pour l'instant, seules les commandes passent : le son et l'image <span class="tag prevu">Étapes 5.3 à 5.5</span> utiliseront UDP.</p>
+<div class="scroll" id="seq5"></div>
+<p>Si Salma refuse, Alae reçoit <code>CALL_REFUSED|8|REFUSE</code>. Si elle ne répond pas, il reçoit <code>CALL_REFUSED|8|PAS_DE_REPONSE</code> après 30 secondes.</p>
+
 <h2 id="essayer">8. Essayer soi-même</h2>
 <ol>
 <li>Démarrer WAMP (MySQL).</li>
@@ -549,6 +594,7 @@ public void messageHistorique(...) {
 <li>Cliquer sur le contact dans chaque fenêtre et discuter.</li>
 <li>Déconnecter Salma, lui écrire depuis la fenêtre d'Alae, puis reconnecter Salma : le message l'attend, compté comme non lu.</li>
 </ol>
+<p>Pour essayer un appel, choisissez un contact en ligne et cliquez sur <em>Appel audio</em> ou <em>Appel vidéo</em>. La fenêtre de l'autre propose d'accepter ou de refuser.</p>
 <p>Pour essayer l'inscription, cliquez sur <em>Créer un compte</em> dans l'écran de connexion. Le nouveau compte apparaît dans la table <code>utilisateur</code> de phpMyAdmin, avec son mot de passe haché.</p>
 <p>On peut aussi parler directement au serveur depuis PowerShell, pour voir les commandes du protocole. Fermez d'abord les deux fenêtres, puis collez ce mini-client :</p>
 <pre><code>$c = New-Object Net.Sockets.TcpClient("localhost", 5000)
@@ -595,6 +641,9 @@ $r.ReadLine()</code></pre>
 <details><summary>Un message peut-il être livré deux fois ?</summary><p>Non. Si Salma se connecte pendant qu'Alae lui écrit, deux threads peuvent vouloir livrer le même message. Les deux exécutent le même <code>UPDATE ... WHERE statut = 'ENVOYE'</code>, mais MySQL ne laisse qu'un seul modifier la ligne : seul celui-là envoie le message.</p></details>
 <details><summary>Comment retrouve-t-on ses conversations après une reconnexion ?</summary><p>Le client envoie <code>CONV_LIST</code>. Le serveur cherche dans <code>participant</code> les conversations privées de l'utilisateur qui ont au moins un message, avec l'autre personne de chacune. Les messages eux-mêmes sont chargés plus tard, quand on clique sur le contact.</p></details>
 <details><summary>Comment un client sait-il qui est en ligne ?</summary><p>Il ne demande rien : le serveur le prévient. À la connexion, il reçoit un <code>USER_ONLINE</code> par personne déjà connectée, puis un <code>USER_ONLINE</code> ou <code>USER_OFFLINE</code> à chaque arrivée ou départ.</p></details>
+<details><summary>Que se passe-t-il si deux personnes s'appellent en même temps ?</summary><p>Un seul appel est créé. Les méthodes de <code>CallManager</code> sont <code>synchronized</code> : la première demande est traitée en entier, donc la deuxième trouve les deux personnes occupées et reçoit <code>OCCUPE</code>.</p></details>
+<details><summary>Pourquoi un Timer et pas Thread.sleep(30000) ?</summary><p><code>sleep()</code> bloquerait le thread de celui qui appelle : pendant 30 secondes, il ne pourrait ni annuler, ni envoyer de message. Le <code>Timer</code> attend dans un autre thread.</p></details>
+<details><summary>Que se passe-t-il si quelqu'un ferme l'application pendant un appel ?</summary><p><code>fermer()</code> appelle <code>CallManager.deconnecter()</code>, qui fait comme si la personne raccrochait : l'autre reçoit <code>CALL_END</code> et la date de fin est enregistrée.</p></details>
 <details><summary>Pourquoi un thread de lecture côté client aussi ?</summary><p>Le serveur peut envoyer une ligne à tout moment, et <code>readLine()</code> bloque en l'attendant. Dans le thread JavaFX, cela figerait la fenêtre.</p></details>
 <details><summary>À quoi sert Platform.runLater() ?</summary><p>À faire exécuter du code par le thread JavaFX, le seul qui a le droit de modifier l'interface. Les traitements s'exécutent un par un, dans l'ordre d'arrivée.</p></details>
 <details><summary>Pourquoi une interface EcouteurClient ?</summary><p>Pour séparer le réseau de l'affichage. On peut ajouter ou changer un écran sans modifier <code>ClientReseau</code> : il suffit que l'écran implémente l'interface.</p></details>
@@ -678,6 +727,9 @@ sequence('seq3', 'Séquence : Salma se connecte alors qu\'Alae est déjà en lig
 sequence('seq4', 'Séquence : Salma se reconnecte et reçoit un message en attente',
   ['Client Salma', ':ClientHandler (Salma)', ':MessageDAO'],
   [[0, 1, 'LOGIN|salma@mail.com|1234'], [1, 0, 'LOGIN_OK|2|Salma', 1], [1, 2, 'lireEnAttente(salma)'], [2, 1, 'les messages ENVOYE', 1], [1, 2, 'marquerRecu(message, salma)'], [2, 1, 'true', 1], [1, 0, 'MSG_RECEIVE|31|1|1|Alae|...', 1]]);
+sequence('seq5', 'Séquence : Alae appelle Salma, qui accepte, puis Alae raccroche',
+  ['Client Alae', ':CallManager', ':AppelDAO', 'Client Salma'],
+  [[0, 1, 'CALL_REQUEST|2|VIDEO'], [1, 2, 'creer(appel)'], [1, 0, 'CALL_RINGING|8|2', 1], [1, 3, 'CALL_INCOMING|8|1|Alae|VIDEO'], [3, 1, 'CALL_ACCEPT|8'], [1, 2, 'demarrer(appel)'], [1, 0, 'CALL_START|8|5001', 1], [1, 3, 'CALL_START|8|5001', 1], [0, 1, 'CALL_END|8'], [1, 3, 'CALL_END|8'], [1, 2, 'terminer(appel)']]);
 sequence('seq2', 'Séquence : Alae envoie un message à Salma',
   ['Client Alae', ':ClientHandler (Alae)', ':MessageDAO', ':ClientHandler (Salma)', 'Client Salma'],
   [[0, 1, 'MSG_SEND|1|Salut'], [1, 1, 'vérifier le participant'], [1, 2, 'enregistrer(message)'], [2, 1, 'id du message = 1', 1], [1, 0, 'MSG_SENT|1|1|…', 1], [1, 3, 'livrer(message)'], [3, 4, 'MSG_RECEIVE|1|1|…']]);

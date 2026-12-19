@@ -25,6 +25,7 @@ public class Serveur {
     // partagés par tous les ClientHandler
     private ConversationDAO conversationDAO = new ConversationDAO();
     private MessageDAO messageDAO = new MessageDAO();
+    private CallManager callManager = new CallManager(this);
 
     public Serveur(int port) {
         this.port = port;
@@ -88,6 +89,10 @@ public class Serveur {
 
     public MessageDAO getMessageDAO() {
         return messageDAO;
+    }
+
+    public CallManager getCallManager() {
+        return callManager;
     }
 
     /** USER_ONLINE|id|nom */

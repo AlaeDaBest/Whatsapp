@@ -74,6 +74,23 @@ public class ClientReseau extends Thread {
         envoyer(new Packet(Protocol.HISTORY, String.valueOf(idConversation), String.valueOf(nombreMax)));
     }
 
+    /** type : Protocol.AUDIO ou Protocol.VIDEO */
+    public void appeler(int idUtilisateur, String type) {
+        envoyer(new Packet(Protocol.CALL_REQUEST, String.valueOf(idUtilisateur), type));
+    }
+
+    public void accepterAppel(int idAppel) {
+        envoyer(new Packet(Protocol.CALL_ACCEPT, String.valueOf(idAppel)));
+    }
+
+    public void refuserAppel(int idAppel) {
+        envoyer(new Packet(Protocol.CALL_REFUSE, String.valueOf(idAppel)));
+    }
+
+    public void raccrocher(int idAppel) {
+        envoyer(new Packet(Protocol.CALL_END, String.valueOf(idAppel)));
+    }
+
     private void envoyer(Packet packet) {
         out.println(packet.toLigne());
     }
@@ -154,6 +171,21 @@ public class ClientReseau extends Thread {
                 break;
             case Protocol.HISTORY_END:
                 ecouteur.historiqueTermine(p.getInt(0));
+                break;
+            case Protocol.CALL_RINGING:
+                ecouteur.appelSonne(p.getInt(0));
+                break;
+            case Protocol.CALL_INCOMING:
+                ecouteur.appelEntrant(p.getInt(0), p.getInt(1), p.get(2), p.get(3));
+                break;
+            case Protocol.CALL_START:
+                ecouteur.appelDemarre(p.getInt(0), p.getInt(1));
+                break;
+            case Protocol.CALL_REFUSED:
+                ecouteur.appelRefuse(p.getInt(0), p.get(1));
+                break;
+            case Protocol.CALL_END:
+                ecouteur.appelTermine(p.getInt(0));
                 break;
             case Protocol.ERROR:
                 ecouteur.erreur(p.get(2));   // ERROR|commande|code|message

@@ -98,6 +98,24 @@
     -fx-padding: 4px 0 12px 0;
 }
 
+.entete {
+    -fx-spacing: 8px;
+    -fx-padding: 0 0 8px 0;
+}
+
+.fenetre-appel {
+    -fx-pref-width: 340px;
+    -fx-padding: 32px 24px;
+    -fx-spacing: 12px;
+    -fx-alignment: center;
+}
+
+.fenetre-appel .boutons {
+    -fx-spacing: 12px;
+    -fx-padding: 16px 0 0 0;
+    -fx-alignment: center;
+}
+
 .panneau-conversation .scroll-pane {
     -fx-background-color: transparent;
     -fx-background: white;

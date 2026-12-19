@@ -200,12 +200,16 @@ Statuts possibles d'un `Appel` en base : `EN_ATTENTE`, `EN_COURS`, `TERMINE`, `R
 | `CALL_END` | C → S puis S → C | idAppel | Raccrocher (ou annuler avant que B réponde). Le serveur le renvoie à l'autre personne. |
 
 **Règles serveur**
-- À `CALL_REQUEST` : si B est hors ligne → `CALL_REFUSED|…|HORS_LIGNE` ; si B est déjà en appel → `OCCUPE`.
+- À `CALL_REQUEST` : si B est hors ligne → `CALL_REFUSED|0|HORS_LIGNE` ; si A ou B est déjà en appel → `CALL_REFUSED|0|OCCUPE`.
+  `idAppel` vaut `0` car aucun appel n'a été créé.
   Sinon créer l'`Appel` (statut `EN_ATTENTE`, `dateDebut`) et deux `AppelParticipant`.
 - Si B ne répond pas en **30 secondes** : `CALL_REFUSED|…|PAS_DE_REPONSE` à A, `CALL_END` à B, statut `MANQUE`.
 - À `CALL_ACCEPT` : statut `EN_COURS`, puis `CALL_START` aux deux.
 - À `CALL_END` : statut `TERMINE`, enregistrer `dateFin`, prévenir l'autre, arrêter de relayer l'UDP.
-- Si l'un des deux se déconnecte pendant l'appel : comme un `CALL_END`.
+- Un `CALL_END` pendant que ça sonne est une annulation : statut `MANQUE`.
+- Si l'un des deux se déconnecte pendant l'appel ou la sonnerie : comme un `CALL_END`.
+- Seul B peut envoyer `CALL_ACCEPT` ou `CALL_REFUSE`, et seulement pendant que ça sonne.
+- Une réponse à un appel déjà fini est **ignorée**, sans `ERROR` : A a pu annuler juste avant que B accepte.
 
 ---
 
